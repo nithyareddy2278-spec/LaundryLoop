@@ -1,0 +1,37 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppProvider } from './context/AppContext'
+import { ProtectedRoute } from './components/layout/ProtectedRoute'
+import { AppLayout } from './components/layout/AppLayout'
+import { AvailabilityPage } from './pages/public/AvailabilityPage'
+import { MachineDetailPage } from './pages/public/MachineDetailPage'
+import { LoginPage } from './pages/auth/LoginPage'
+import { RegisterPage } from './pages/auth/RegisterPage'
+import { StudentDashboard } from './pages/student/StudentDashboard'
+import { QueuePage } from './pages/student/QueuePage'
+import { MyLaundryPage } from './pages/student/MyLaundryPage'
+import { NotificationsPage } from './pages/student/NotificationsPage'
+import { ReportIssuePage } from './pages/student/ReportIssuePage'
+import { ProfilePage } from './pages/student/ProfilePage'
+import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { MachineManagementPage } from './pages/admin/MachineManagementPage'
+import { QueueManagementPage } from './pages/admin/QueueManagementPage'
+import { ReportsPage } from './pages/admin/ReportsPage'
+import { StudentManagementPage } from './pages/admin/StudentManagementPage'
+import { FacilitySettingsPage } from './pages/admin/FacilitySettingsPage'
+
+export default function App() {
+  return <AppProvider><BrowserRouter><Routes>
+    <Route path="/" element={<RegisterPage />} />
+    <Route path="/login" element={<LoginPage />} />
+    <Route path="/register" element={<RegisterPage />} />
+    <Route path="/availability" element={<AvailabilityPage />} />
+    <Route path="/machine/:machineId" element={<MachineDetailPage />} />
+    <Route element={<ProtectedRoute role="student" />}><Route path="/student" element={<AppLayout kind="student" />}>
+      <Route index element={<StudentDashboard />} /><Route path="queue" element={<QueuePage />} /><Route path="laundry" element={<MyLaundryPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="report" element={<ReportIssuePage />} /><Route path="profile" element={<ProfilePage />} />
+    </Route></Route>
+    <Route element={<ProtectedRoute role="admin" />}><Route path="/admin" element={<AppLayout kind="admin" />}>
+      <Route index element={<AdminDashboard />} /><Route path="machines" element={<MachineManagementPage />} /><Route path="queue" element={<QueueManagementPage />} /><Route path="reports" element={<ReportsPage />} /><Route path="students" element={<StudentManagementPage />} /><Route path="settings" element={<FacilitySettingsPage />} />
+    </Route></Route>
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes></BrowserRouter></AppProvider>
+}

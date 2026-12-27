@@ -1,0 +1,124 @@
+/* Keep text consistent across the existing page and component styles. */
+@layer typography {
+  #root :not(svg, svg *) {
+    color: #000 !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+  }
+
+  #root ::placeholder {
+    color: #000 !important;
+    opacity: 1;
+  }
+}
+
+/* Black labels need lighter backgrounds on the existing filled controls. */
+#root .button-primary,
+#root .aside-ring span {
+  background: #dbe4d2;
+}
+
+#root .button-primary:hover {
+  background: #c9d7bd;
+}
+
+#root .nav-count {
+  width: auto;
+  min-width: 24px;
+  height: auto;
+  min-height: 24px;
+  padding: 0 4px;
+  background: #ead1c5;
+}
+
+#root .mobile-link small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+#root :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+#root .sidebar {
+  overflow-y: auto;
+}
+
+#root .sidebar-account {
+  margin-top: auto;
+}
+
+#root .account-button > svg,
+#root .nav-link > svg,
+#root .summary-item > svg,
+#root .machine-icon,
+#root .machine-open {
+  flex-shrink: 0;
+}
+
+#root .machine-card {
+  display: flex;
+  flex-direction: column;
+}
+
+#root .machine-card-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+#root .machine-card-top .status-badge {
+  justify-self: start;
+  white-space: normal;
+}
+
+#root .machine-card-footer {
+  margin-top: auto;
+  padding: 8px 0;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+#root .summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#root .entry-card .form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#root .entry-card .form-stack :is(input, select) {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  #root .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .summary-grid .summary-item:nth-child(odd)::before {
+    display: none;
+  }
+
+  #root .summary-grid .summary-item:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 480px) {
+  #root .machine-grid,
+  #root .entry-card .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .machine-management-row {
+    flex-wrap: wrap;
+  }
+
+  #root .machine-status-control {
+    margin-left: auto;
+  }
+}

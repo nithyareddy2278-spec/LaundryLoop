@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom'
+export function Brand({ light = false, to = '/' }: { light?: boolean; to?: string }) { return <Link to={to} className={`brand ${light ? 'brand-light' : ''}`}>LaundryLoop<span>.</span></Link> }

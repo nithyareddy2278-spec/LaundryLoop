@@ -1,0 +1,21 @@
+import { ArrowRight, Clock3, Droplets, Wrench, WashingMachine, UsersRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { PageHeader } from '../../components/common/PageHeader'
+import { SectionTitle } from '../../components/common/SectionTitle'
+import { MachineCard } from '../../components/machines/MachineCard'
+import { useApp } from '../../context/AppContext'
+import { greeting, timeLabel } from '../../utils/format'
+export function StudentDashboard() {
+  const { user, machines, queue } = useApp()
+  const available = machines.filter(m => m.status === 'Available').length
+  const washing = machines.filter(m => m.status === 'Washing').length
+  const maintenance = machines.filter(m => m.status === 'Under maintenance').length
+  const earliest = [...machines].filter(m => m.status !== 'Under maintenance').sort((a, b) => new Date(a.availableAt ?? 0).getTime() - new Date(b.availableAt ?? 0).getTime())[0]
+  const ownQueue = queue.find(item => item.userId === user?.id && item.status === 'Waiting')
+  return <><PageHeader eyebrow={`${user?.hostel.toUpperCase()} · BLOCK ${user?.block}`} title={`${greeting()}, ${user?.name.split(' ')[0]}.`} description="Here’s how the laundry room is looking right now." action={<span className="date-note">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>} />
+    <div className="summary-grid"><div className="summary-item"><span className="summary-icon"><WashingMachine size={18} /></span><span><small>Total machines</small><strong>{machines.length}</strong></span></div><div className="summary-item summary-available"><span className="summary-icon"><Droplets size={18} /></span><span><small>Available</small><strong>{available}</strong></span></div><div className="summary-item summary-washing"><span className="summary-icon"><Clock3 size={18} /></span><span><small>In use</small><strong>{washing}</strong></span></div><div className="summary-item summary-maint"><span className="summary-icon"><Wrench size={18} /></span><span><small>Maintenance</small><strong>{maintenance}</strong></span></div></div>
+    <section className="next-up-card"><div className="next-up-copy"><span className="overline">YOUR NEXT OPENING</span><h2>{earliest?.status === 'Available' ? 'A machine is ready.' : `Next up around ${timeLabel(earliest?.availableAt)}.`}</h2><p>{earliest?.name} · {earliest?.capacity} kg · {earliest?.queueCount ? `${earliest.queueCount} students ahead` : 'No queue right now'}</p><div className="next-up-meta"><span><Clock3 size={15} /> Start estimate <b>{timeLabel(earliest?.availableAt)}</b></span><span><UsersRound size={15} /> New student wait <b>{earliest?.status === 'Available' ? 'No wait' : `${(earliest?.queueCount ?? 0) * 30 + 22} min`}</b></span></div></div><div className="next-up-action"><span className="next-up-decoration"><WashingMachine size={44} strokeWidth={1.2} /></span>{ownQueue ? <Link to="/student/queue" className="button button-primary">View your place <ArrowRight size={16} /></Link> : <Link to="/student/queue" className="button button-primary">Join smart queue <ArrowRight size={16} /></Link>}<small>Queueing is optional. Check times anytime.</small></div></section>
+    <section className="machine-section"><SectionTitle title="Machine availability" detail="Current cycle and estimated next start are shown separately." action={<Link to="/availability" className="text-link">View all <ArrowRight size={15} /></Link>} /><div className="machine-grid">{machines.map(machine => <MachineCard key={machine.id} machine={machine} />)}</div></section>
+    <section className="current-reservation"><div className="reservation-icon"><WashingMachine size={21} /></div><div><span className="eyebrow">YOUR LAUNDRY</span><h3>{ownQueue ? `You’re #${ownQueue.position} in the smart queue` : 'Nothing on the schedule just yet'}</h3><p>{ownQueue ? `Available ${ownQueue.from}–${ownQueue.until} · ${ownQueue.duration} minute wash` : 'Join the queue when you know when you’ll be around.'}</p></div><Link to="/student/laundry" className="text-link">My laundry <ArrowRight size={15} /></Link></section>
+  </>
+}

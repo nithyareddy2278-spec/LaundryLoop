@@ -1,0 +1,80 @@
+.entry-page {
+  min-height: 100vh;
+  padding: 0 clamp(20px, 6vw, 88px) 48px;
+  background: var(--ivory);
+}
+
+.entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  min-height: 76px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry-header .text-link {
+  font-size: 14px;
+}
+
+.entry-card {
+  width: min(100%, 444px);
+  margin: clamp(36px, 9vh, 96px) auto 0;
+  padding: clamp(22px, 5vw, 36px);
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.entry-card h1 {
+  margin: 0 0 24px;
+  font: 500 clamp(26px, 5vw, 34px)/1.15 var(--serif);
+}
+
+.entry-card .form-stack label,
+.entry-card .form-stack input,
+.entry-card .form-stack select,
+.entry-card .button,
+.portal-list button {
+  font-size: 14px;
+}
+
+.entry-card .form-stack input,
+.entry-card .form-stack select {
+  min-height: 44px;
+}
+
+.entry-card .button {
+  margin-top: 6px;
+}
+
+.portal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.portal-list button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--cream);
+  color: var(--olive);
+  text-align: left;
+  font-weight: 600;
+}
+
+.portal-list button:hover {
+  background: var(--ivory);
+}
+
+@media (max-width: 420px) {
+  .entry-card .form-row {
+    grid-template-columns: 1fr;
+  }
+}

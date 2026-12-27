@@ -1,0 +1,10 @@
+/node_modules
+/node_modules [0-9]*
+/node_modules.icloud-backup/
+/node_modules.local-stage/
+dist/
+.env
+.env.local
+.env.*.local
+.DS_Store
+.vercel/

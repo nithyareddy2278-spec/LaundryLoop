@@ -1,0 +1,8 @@
+import { CircleAlert, Wrench } from 'lucide-react'
+import { PageHeader } from '../../components/common/PageHeader'
+import { StatusBadge } from '../../components/common/StatusBadge'
+import { useApp } from '../../context/AppContext'
+export function ReportsPage() {
+  const { issues } = useApp(); const open = issues.filter(item => item.status !== 'Resolved').length
+  return <><PageHeader title="Reports & maintenance" description="Student-reported machine issues and their current status." /><div className="report-summary"><span className="report-summary-icon"><CircleAlert size={21} /></span><div><strong>{open} reports need attention</strong><small>Updates submitted by students appear here automatically.</small></div></div><div className="report-list admin-report-list">{issues.map(issue => <article key={issue.id} className="report-row"><div className="report-row-icon"><Wrench size={17} /></div><div className="report-row-copy"><span className="eyebrow">{issue.date}</span><h3>{issue.category} · {issue.machineName}</h3><p>{issue.description || 'No description provided.'}</p><small>Reported by a student · Maple Hall, Block B</small></div><div className="report-status"><StatusBadge status={issue.status} /><button className="subtle-button" onClick={() => window.alert('Status updates are shown as a simulated interaction in this phase.')}>Update status</button></div></article>)}</div><p className="form-privacy">Issue workflows and staff notifications are simulated for this frontend phase.</p></>
+}

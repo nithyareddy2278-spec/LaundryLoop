@@ -1,0 +1,9 @@
+import { useState } from 'react'
+import { Bell, Check, CheckCheck, Clock3, WashingMachine } from 'lucide-react'
+import { PageHeader } from '../../components/common/PageHeader'
+import { useApp } from '../../context/AppContext'
+export function NotificationsPage() {
+  const { notifications, toggleNotification, markAllRead } = useApp(); const [filter, setFilter] = useState<'All' | 'Unread'>('All')
+  const visible = notifications.filter(item => filter === 'All' || !item.read)
+  return <><PageHeader title="Notifications" description="Helpful nudges about your place in the room." action={<button className="text-link" onClick={markAllRead}><CheckCheck size={16} /> Mark all read</button>} /><div className="filter-tabs">{(['All','Unread'] as const).map(item => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}{item === 'Unread' && <span>{notifications.filter(n => !n.read).length}</span>}</button>)}</div>{visible.length ? <div className="notification-list">{visible.map(item => <article key={item.id} className={`notification-item ${item.read ? 'is-read' : ''}`}><span className={`notification-icon notification-${item.type}`}>{item.type === 'queue' ? <Clock3 size={18} /> : item.type === 'machine' ? <WashingMachine size={18} /> : item.type === 'reminder' ? <Bell size={18} /> : <Check size={18} />}</span><div className="notification-copy"><div className="notification-title"><h3>{item.title}</h3>{!item.read && <i />}</div><p>{item.description}</p><small>{item.time}</small></div><button className="subtle-button notification-action" onClick={() => toggleNotification(item.id)}>{item.read ? 'Mark unread' : 'Mark read'}</button></article>)}</div> : <div className="empty-state"><span><Bell size={22} /></span><h2>All caught up.</h2><p>No unread notes at the moment.</p></div>}<div className="notification-footnote">Notifications are simulated here. Push alerts are not enabled.</div></>
+}
