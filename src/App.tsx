@@ -1,9 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
+import { LiveApp } from './LiveApp'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
 import { AppLayout } from './components/layout/AppLayout'
 import { AvailabilityPage } from './pages/public/AvailabilityPage'
-import { MachineDetailPage } from './pages/public/MachineDetailPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { StudentDashboard } from './pages/student/StudentDashboard'
@@ -21,11 +21,11 @@ import { FacilitySettingsPage } from './pages/admin/FacilitySettingsPage'
 
 export default function App() {
   return <AppProvider><BrowserRouter><Routes>
-    <Route path="/" element={<RegisterPage />} />
+    <Route path="/" element={<LiveApp />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/availability" element={<AvailabilityPage />} />
-    <Route path="/machine/:machineId" element={<MachineDetailPage />} />
+    <Route path="/machine/:machineId" element={<LiveApp />} />
     <Route element={<ProtectedRoute role="student" />}><Route path="/student" element={<AppLayout kind="student" />}>
       <Route index element={<StudentDashboard />} /><Route path="queue" element={<QueuePage />} /><Route path="laundry" element={<MyLaundryPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="report" element={<ReportIssuePage />} /><Route path="profile" element={<ProfilePage />} />
     </Route></Route>
