@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { db } from '../services/supabase'
+import { notices } from '../services/notices'
 import { activeStatuses, machineView, queueView, type LiveIssue, type LiveMachine, type LiveRequest } from '../services/liveLaundry'
 import type { User } from '../types'
 
@@ -166,6 +167,7 @@ function useLiveAppState() {
   return {
     user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),
     profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
+    notices: notices(requests, current?.machines ?? [], uid ?? ''),
     mine, history, dataReady: Boolean(current), dataError, actionError, busy,
     signIn, register, logout: signOut,
     joinQueue: (slots: { from: string; until: string }[], minutes: number) => run(() => db.rpc('join_queue_slots', { p_slots: slots, p_minutes: minutes })),

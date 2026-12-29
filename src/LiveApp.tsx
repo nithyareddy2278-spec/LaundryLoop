@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { db } from './services/supabase'
+import { notices } from './services/notices'
 
 type Req = { id: number; user_id: string; status: string; machine_id: number | null; cycle_minutes: number; free_from: string; free_until: string; offered_at: string | null; ends_at: string | null }
 type Machine = { id: number; name: string; broken: boolean }
@@ -95,7 +96,7 @@ export function LiveApp() {
   const mine = requests.find(r => r.user_id === uid)
   const waiting = queue.filter(r => r.status === 'waiting')
   const starts = estimates(machines, queue)
-  const endingSoon = queue.find(r => r.status === 'washing' && r.ends_at && Date.parse(r.ends_at) - Date.now() <= 300000)
+  const alerts = notices(requests, machines, uid ?? '')
   const shown = machines.filter(m => !machineId || m.id === Number(machineId))
 
   if (!authReady) return <main className="mx-auto max-w-md p-4" role="status">Checking your session…</main>
@@ -105,8 +106,7 @@ export function LiveApp() {
     <h1 className="text-2xl font-bold">LaundryLoop</h1>
       <div className="flex justify-between gap-3"><Link className="underline" to={isAdmin ? "/admin" : "/student"}>Open dashboard</Link><button className="underline" onClick={() => db.auth.signOut()}>Log out</button></div>
       {message && <p className="rounded-lg bg-yellow-100 p-2">{message}</p>}
-      {endingSoon && mine?.id === endingSoon.id && <p className="rounded-lg bg-orange-200 p-3">Your wash ends by {time(endingSoon.ends_at!)}. Go collect your clothes.</p>}
-      {endingSoon && mine?.id === waiting[0]?.id && <p className="rounded-lg bg-orange-200 p-3">A machine frees up soon. You are next.</p>}
+      {alerts.map(alert => <p key={alert.text} role="alert" className="rounded-lg bg-orange-200 p-3">{alert.text}</p>)}
 
       <section className={box}>
         {mine?.status === 'waiting' && <p>You are number {waiting.indexOf(mine) + 1}. Estimated start: {starts[mine.id] ? time(starts[mine.id]) : 'unknown'}</p>}

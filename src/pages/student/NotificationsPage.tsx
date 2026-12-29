@@ -12,9 +12,13 @@ const messages: Record<string, string> = {
 }
 
 export function NotificationsPage() {
-  const { mine } = useApp()
-  const message = mine && messages[mine.status]
-  return <><PageHeader title="Notifications" />{message ? (
-    <section className="student-panel"><p>{message}</p><Link className="student-secondary" to="/student/laundry">My Laundry</Link></section>
+  const { mine, notices } = useApp()
+  const message = notices.length ? null : mine && messages[mine.status]
+  return <><PageHeader title="Notifications" />{notices.length || message ? (
+    <section className="student-panel">
+      {notices.map(notice => <p key={notice.text} role="alert">{notice.text}</p>)}
+      {message && <p>{message}</p>}
+      <Link className="student-secondary" to="/student/laundry">My Laundry</Link>
+    </section>
   ) : <p>No active laundry updates.</p>}</>
 }

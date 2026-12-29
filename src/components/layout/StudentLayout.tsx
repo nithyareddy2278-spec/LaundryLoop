@@ -13,9 +13,9 @@ const tabs = [
 ]
 
 function StudentShell() {
-  const { mine, dataReady, dataError, actionError } = useApp()
+  const { notices, dataReady, dataError, actionError } = useApp()
   const laundry = useStudentLaundryState()
-  const unread = mine?.status === 'offered' || mine?.status === 'collect'
+  const unread = notices.some(notice => notice.urgent)
 
   return (
     <div className="student-shell">
