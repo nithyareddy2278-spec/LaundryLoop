@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
+import { StudentLayout } from './components/layout/StudentLayout'
 import { AppLayout } from './components/layout/AppLayout'
 import { AvailabilityPage } from './pages/public/AvailabilityPage'
 import { MachineDetailPage } from './pages/public/MachineDetailPage'
@@ -26,8 +27,8 @@ export default function App() {
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/availability" element={<AvailabilityPage />} />
     <Route path="/machine/:machineId" element={<MachineDetailPage />} />
-    <Route element={<ProtectedRoute role="student" />}><Route path="/student" element={<AppLayout kind="student" />}>
-      <Route index element={<StudentDashboard />} /><Route path="queue" element={<QueuePage />} /><Route path="laundry" element={<MyLaundryPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="report" element={<ReportIssuePage />} /><Route path="profile" element={<ProfilePage />} />
+    <Route element={<ProtectedRoute role="student" />}><Route path="/student" element={<StudentLayout />}>
+      <Route index element={<StudentDashboard />} /><Route path="machine/:machineId" element={<MachineDetailPage student />} /><Route path="queue" element={<QueuePage />} /><Route path="laundry" element={<MyLaundryPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="report" element={<ReportIssuePage />} /><Route path="profile" element={<ProfilePage />} />
     </Route></Route>
     <Route element={<ProtectedRoute role="admin" />}><Route path="/admin" element={<AppLayout kind="admin" />}>
       <Route index element={<AdminDashboard />} /><Route path="machines" element={<MachineManagementPage />} /><Route path="queue" element={<QueueManagementPage />} /><Route path="reports" element={<ReportsPage />} /><Route path="students" element={<StudentManagementPage />} /><Route path="settings" element={<FacilitySettingsPage />} />

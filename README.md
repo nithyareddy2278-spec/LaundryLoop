@@ -41,6 +41,12 @@ npm run preview
 
 The build runs TypeScript checks for the app and Vite configuration, then writes the production bundle to `dist/`. Open the URL printed by the preview command. For static hosting, configure a fallback to `index.html` so direct links such as `/availability` work with React Router.
 
+## Install on a phone
+
+Open the production site over HTTPS. Use the browser’s install or **Add to Home Screen** option. The installed app opens in its own window. To check installation locally, use the production preview URL on localhost. The service worker caches only eligible, versioned JavaScript and CSS assets. Page navigation, machine data, and API requests still require a connection.
+
+The left-side student navigation lists **Home**, **My Laundry**, **Notifications**, **Report Issue**, and **Profile**, in that order. Open notifications from the header bell. Tap any machine on Home for details and issue reporting. On Home, enter a time window and estimated load to compare machines that can fit a 45-minute wash. The suggestion favors machines with fewer students waiting and leaves queue priority alone. The main action follows the current queue request or simulated wash session. The existing queue and demo data remain local to each browser.
+
 ## Technology and project structure
 
 LaundryLoop uses React, TypeScript, Vite, React Router, Tailwind CSS, and Lucide icons.
