@@ -91,13 +91,10 @@
   letter-spacing: -0.045em;
 }
 
-.portal-subtitle {
-  margin: 10px 0 32px;
-}
-
 .portal-selection {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 32px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--cream);
@@ -144,8 +141,7 @@
   flex-shrink: 0;
 }
 
-.portal-option h2,
-.portal-option p {
+.portal-option h2 {
   margin: 0;
 }
 
@@ -184,10 +180,6 @@
     font-size: 18px !important;
   }
 
-  #root .portal-subtitle,
-  #root .portal-option p {
-    color: var(--espresso) !important;
-  }
 }
 
 @media (max-width: 380px) {
