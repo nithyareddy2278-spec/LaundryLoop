@@ -12,10 +12,10 @@ const tabs = [
   { to: '/student/profile', label: 'Profile', icon: UserRound, end: true },
 ]
 
-function StudentShell({ userId }: { userId: string }) {
-  const { notifications } = useApp()
-  const laundry = useStudentLaundryState(userId)
-  const unread = notifications.some(item => !item.read)
+function StudentShell() {
+  const { mine, dataReady, dataError, actionError } = useApp()
+  const laundry = useStudentLaundryState()
+  const unread = mine?.status === 'offered' || mine?.status === 'collect'
 
   return (
     <div className="student-shell">
@@ -29,7 +29,9 @@ function StudentShell({ userId }: { userId: string }) {
         </div>
       </header>
       <main className="student-content">
-        <Outlet context={laundry} />
+        {dataError && <p role="alert">{dataError}</p>}
+        {actionError && <p role="alert">{actionError}</p>}
+        {dataReady ? <Outlet context={laundry} /> : !dataError && <p role="status">Loading laundry data…</p>}
       </main>
       <nav className="student-tabs" aria-label="Student navigation">
         <div>
@@ -47,5 +49,5 @@ function StudentShell({ userId }: { userId: string }) {
 
 export function StudentLayout() {
   const { user } = useApp()
-  return user ? <StudentShell key={user.id} userId={user.id} /> : null
+  return user ? <StudentShell key={user.id} /> : null
 }

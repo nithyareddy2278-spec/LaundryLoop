@@ -5,11 +5,9 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { timeLabel } from '../../utils/format'
 import { MachineFinder } from './MachineFinder'
 import { StudentAction } from './StudentAction'
-import { useStudentLaundry } from './studentLaundry'
 
 export function StudentDashboard() {
   const { machines, user } = useApp()
-  const { session, request, allocation, readyMachine } = useStudentLaundry()
 
   return (
     <>
@@ -20,7 +18,6 @@ export function StudentDashboard() {
         </div>
         <div className="student-actions">
           <StudentAction />
-          {!session && !request && !allocation && readyMachine && <Link className="student-secondary" to="/student/queue">Join Queue</Link>}
         </div>
         <MachineFinder />
         {machines.length === 0 && <p>No machines configured.</p>}
@@ -31,7 +28,7 @@ export function StudentDashboard() {
                 <WashingMachine size={21} aria-hidden="true" />
                 <span className="student-machine-name">
                   <strong>{machine.name}</strong>
-                  <span>{machine.capacity} kg</span>
+                  {machine.capacity !== null && <span>{machine.capacity} kg</span>}
                 </span>
                 <span className="student-machine-status">
                   <StatusBadge status={machine.status} />

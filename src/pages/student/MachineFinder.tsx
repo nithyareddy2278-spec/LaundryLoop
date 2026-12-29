@@ -43,7 +43,7 @@ export function MachineFinder() {
           <div className="machine-match">
             <strong>{suggestion.machine.name}</strong>
             <span>{available} of {machines.length} machines available now</span>
-            <span>{suggestion.machine.capacity} kg capacity · {suggestion.machine.queueCount === 0 ? 'No one waiting' : `${suggestion.machine.queueCount} waiting`}</span>
+            <span>{suggestion.machine.capacity} kg capacity · {suggestion.machine.queueCount === null ? 'Queue estimate unavailable' : suggestion.machine.queueCount === 0 ? 'No one waiting' : `${suggestion.machine.queueCount} waiting`}</span>
             <span>Estimated start {new Date(suggestion.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · {estimatedWashMinutes} min wash</span>
             <Link className="student-secondary" to={`/student/machine/${suggestion.machine.id}`}>View machine</Link>
           </div>

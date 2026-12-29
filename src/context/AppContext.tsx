@@ -1,78 +1,183 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
-import { demoAdmin, demoStudent, initialFacility, initialIssues, initialMachines, initialNotifications, initialQueue } from '../data/mockData'
-import { readStored, writeStored } from '../services/storage'
-import type { AppNotification, Facility, IssueReport, Machine, MachineStatus, QueueRequest, User } from '../types'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react'
+import { useLocation } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
+import { db } from '../services/supabase'
+import { activeStatuses, machineView, queueView, type LiveIssue, type LiveMachine, type LiveRequest } from '../services/liveLaundry'
+import type { User } from '../types'
 
-interface AppContextValue {
-  user: User | null; machines: Machine[]; queue: QueueRequest[]; notifications: AppNotification[]; issues: IssueReport[]; facility: Facility
-  signIn: (role: 'student' | 'admin' | 'guest') => void; register: (name: string, email: string, block: string, rollNumber: string) => void; logout: () => void
-  joinQueue: (duration: number, from: string, until: string) => void; leaveQueue: () => void; addIssue: (machineName: string, category: string, description: string) => void
-  toggleNotification: (id: string) => void; markAllRead: () => void; setMachineStatus: (id: string, status: MachineStatus) => void; updateMachine: (id: string, updates: Partial<Machine>) => void
-  saveFacility: (value: Facility) => void; addMachine: () => void; addMachines: (count: number, capacity?: number) => void
+type Result = { error: { message: string } | null }
+type Portal = 'student' | 'admin'
+type Snapshot = { ownerId: string; machines: LiveMachine[]; requests: LiveRequest[]; mine: LiveRequest | null; issues: LiveIssue[]; issuesError: string | null }
+
+async function roleFor(id: string): Promise<Portal> {
+  const { data, error } = await db.from('profiles').select('is_admin').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data?.is_admin === true ? 'admin' : 'student'
 }
-const Context = createContext<AppContextValue | null>(null)
+
+function errorText(error: unknown) {
+  return error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Could not connect to LaundryLoop.'
+}
+
+function useLiveAppState() {
+  const { pathname } = useLocation()
+  const dashboard = /^\/(student|admin)(\/|$)/.test(pathname) || pathname === '/availability'
+  const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [profile, setProfile] = useState<{ id: string; role: Portal } | null>(null)
+  const [profileError, setProfileError] = useState<{ id: string; message: string } | null>(null)
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [dataError, setDataError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const actionRunning = useRef(false)
+
+  const uid = session?.user.id
+  const role = profile && profile.id === uid ? profile.role : undefined
+  const currentProfileError = profileError && profileError.id === uid ? profileError.message : ''
+  const current = snapshot?.ownerId === uid ? snapshot : null
+
+  useEffect(() => {
+    let disposed = false
+    let changed = false
+    const { data } = db.auth.onAuthStateChange((_event, next) => {
+      changed = true
+      setSession(next)
+      setAuthReady(true)
+    })
+    void db.auth.getSession().then(({ data: existing }) => {
+      if (!disposed && !changed) {
+        setSession(existing.session)
+        setAuthReady(true)
+      }
+    }).catch(() => { if (!disposed && !changed) setAuthReady(true) })
+    return () => { disposed = true; data.subscription.unsubscribe() }
+  }, [])
+
+  useEffect(() => {
+    if (!uid) return
+    let disposed = false
+    void roleFor(uid).then(next => {
+      if (!disposed) {
+        setProfile({ id: uid, role: next })
+        setProfileError(null)
+      }
+    }).catch(error => {
+      if (!disposed) setProfileError({ id: uid, message: errorText(error) })
+    })
+    return () => { disposed = true }
+  }, [uid])
+
+  const refresh = useCallback(async (signal: AbortSignal) => {
+    if (!uid || !role || signal.aborted) return
+    try {
+      const tick = await db.rpc('tick').abortSignal(signal)
+      const issueQuery = db.from('issues').select('*').order('id', { ascending: false }).limit(50)
+      const [machines, requests, mine, issues] = await Promise.all([
+        db.from('machines').select('*').order('id').abortSignal(signal),
+        db.from('requests').select('id,user_id,status,machine_id,cycle_minutes,free_from,free_until,offered_at,ends_at')
+          .in('status', activeStatuses).order('created_at').order('id').abortSignal(signal),
+        db.from('requests').select('id,user_id,status,machine_id,cycle_minutes,free_from,free_until,offered_at,ends_at')
+          .eq('user_id', uid).order('id', { ascending: false }).limit(1).abortSignal(signal),
+        (role === 'admin' ? issueQuery : issueQuery.eq('user_id', uid)).abortSignal(signal),
+      ])
+      if (signal.aborted) return
+      if (machines.error || requests.error || mine.error) throw machines.error || requests.error || mine.error
+      setSnapshot({ ownerId: uid, machines: machines.data ?? [], requests: requests.data ?? [], mine: mine.data?.[0] ?? null, issues: issues.data ?? [], issuesError: issues.error?.message ?? null })
+      setDataError(tick.error ? 'Queue refresh is unavailable. Machine and request data may be delayed.' : '')
+    } catch (error) {
+      if (!signal.aborted) setDataError(errorText(error))
+    }
+  }, [uid, role])
+
+  const polling = useRef<AbortController | null>(null)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  useEffect(() => {
+    if (!dashboard || !uid || !role) return
+    const controller = new AbortController()
+    polling.current = controller
+    let timeout: number | undefined
+    const poll = async () => {
+      await refresh(controller.signal)
+      if (!controller.signal.aborted) timeout = window.setTimeout(poll, 10_000)
+    }
+    void poll()
+    return () => { controller.abort(); window.clearTimeout(timeout) }
+  }, [dashboard, uid, role, refresh, refreshVersion])
+
+  async function run(action: () => PromiseLike<Result>) {
+    if (actionRunning.current) return false
+    actionRunning.current = true
+    setBusy(true)
+    setActionError('')
+    try {
+      const result = await action()
+      if (result.error) throw result.error
+      polling.current?.abort()
+      setRefreshVersion(version => version + 1)
+      return true
+    } catch (error) {
+      setActionError(errorText(error))
+      return false
+    } finally {
+      actionRunning.current = false
+      setBusy(false)
+    }
+  }
+
+  async function signIn(email: string, password: string) {
+    const { data, error } = await db.auth.signInWithPassword({ email, password })
+    if (error) throw error
+    return roleFor(data.user.id)
+  }
+
+  async function register(name: string, email: string, block: string, rollNumber: string, password: string) {
+    const { data, error } = await db.auth.signUp({ email, password, options: { data: { name, roll_number: rollNumber, block } } })
+    if (error) throw error
+    return Boolean(data.session)
+  }
+
+  const metadata = session?.user.user_metadata
+  const user: User | null = uid && role ? {
+    id: uid,
+    email: session.user.email ?? '',
+    name: metadata?.name || session.user.email || 'Student',
+    rollNumber: metadata?.roll_number,
+    block: metadata?.block || '',
+    hostel: '',
+    role,
+  } : null
+  const rows = current?.requests ?? []
+  const requests = current?.mine && activeStatuses.includes(current.mine.status) && !rows.some(row => row.id === current.mine?.id)
+    ? [...rows, current.mine] : rows
+  const machines = (current?.machines ?? []).map(row => machineView(row, requests.find(request => request.machine_id === row.id)))
+  const queue = queueView(requests, uid ?? '', user?.name ?? '')
+  const issues = current?.issues ?? []
+  const signOut = async () => { await db.auth.signOut() }
+
+  return {
+    user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),
+    profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
+    mine: current?.mine ?? null, dataReady: Boolean(current), dataError, actionError, busy,
+    signIn, register, logout: signOut,
+    joinQueue: (from: string, until: string, minutes: number) => run(() => db.rpc('join_queue', { p_from: from, p_until: until, p_minutes: minutes })),
+    leaveQueue: () => run(() => db.rpc('leave_queue')),
+    addIssue: (id: string, category: string, description: string) => run(() => db.from('issues').insert({
+      machine_id: Number(id), user_id: uid, description: description ? `${category}: ${description}` : category,
+    })),
+    setBroken: (id: string, broken: boolean) => run(() => db.rpc('admin_set_machine', { p_machine: Number(id), p_broken: broken })),
+  }
+}
+
+const AppContext = createContext<ReturnType<typeof useLiveAppState> | null>(null)
 
 export function AppProvider({ children }: PropsWithChildren) {
-  const [user, setUser] = useState<User | null>(() => readStored('user', null))
-  const [machines, setMachines] = useState(() => readStored('machines', initialMachines))
-  const [queue, setQueue] = useState(() => readStored('queue', initialQueue))
-  const [notifications, setNotifications] = useState(() => readStored('notifications', initialNotifications))
-  const [issues, setIssues] = useState(() => readStored('issues', initialIssues))
-  const [facility, setFacility] = useState(() => readStored('facility', initialFacility))
-  useEffect(() => { writeStored('user', user) }, [user])
-  useEffect(() => { writeStored('machines', machines) }, [machines])
-  useEffect(() => { writeStored('queue', queue) }, [queue])
-  useEffect(() => { writeStored('notifications', notifications) }, [notifications])
-  useEffect(() => { writeStored('issues', issues) }, [issues])
-  useEffect(() => { writeStored('facility', facility) }, [facility])
-
-  const value = useMemo<AppContextValue>(() => ({
-    user, machines, notifications, issues, facility,
-    // Positions are worked out from the current order, so they stay correct when someone leaves.
-    queue: queue.map((item, index) => ({ ...item, position: item.status === 'Waiting' ? queue.slice(0, index + 1).filter(other => other.status === 'Waiting').length : 0 })),
-    signIn: (role) => setUser(role === 'admin' ? demoAdmin : role === 'guest' ? { ...demoStudent, id: 'guest-01', name: 'Guest', role: 'guest' } : readStored('student-profile', demoStudent)),
-    register: (name, email, block, rollNumber) => {
-      const existing = user?.role === 'student' && user.id !== demoStudent.id
-        ? user
-        : readStored<User | null>('student-profile', null)
-      const id = existing?.email.toLowerCase() === email.toLowerCase()
-        ? existing.id
-        : `student-${crypto.randomUUID()}`
-      const profile: User = { ...demoStudent, id, name, email, block, rollNumber }
-      writeStored('student-profile', profile)
-      setUser(profile)
-    },
-    logout: () => setUser(null),
-    joinQueue: (duration, from, until) => {
-      if (!user || user.role === 'guest' || queue.some(item => item.userId === user.id && item.status === 'Waiting')) return
-      setQueue(items => [...items, { id: `q-${Date.now()}`, userId: user.id, userName: user.name, date: new Date().toISOString().slice(0, 10), from, until, duration, position: items.filter(item => item.status === 'Waiting').length + 1, status: 'Waiting' }])
-      setNotifications(items => [{ id: `n-${Date.now()}`, title: 'You’re in the queue', description: 'Your availability was saved. We’ll send an update when a machine is ready.', time: 'Just now', type: 'queue', read: false }, ...items])
-    },
-    leaveQueue: () => setQueue(items => items.filter(item => item.userId !== user?.id || item.status !== 'Waiting')),
-    addIssue: (machineName, category, description) => setIssues(items => [{ id: `issue-${Date.now()}`, machineName, category, description, status: 'Open', date: 'Just now' }, ...items]),
-    toggleNotification: (id) => setNotifications(items => items.map(item => item.id === id ? { ...item, read: !item.read } : item)),
-    markAllRead: () => setNotifications(items => items.map(item => ({ ...item, read: true }))),
-    setMachineStatus: (id, status) => setMachines(items => items.map(machine => machine.id === id ? { ...machine, status, updatedAt: 'Just now' } : machine)),
-    updateMachine: (id, updates) => setMachines(items => items.map(machine => machine.id === id ? { ...machine, ...updates, updatedAt: 'Just now' } : machine)),
-    saveFacility: (next) => {
-      setFacility(next)
-      setMachines(current => {
-        const target = Math.max(0, next.machineCount)
-        const updated = current.slice(0, target).map((machine, index) => ({ ...machine, name: `Washing Machine ${index + 1}`, capacity: next.capacity }))
-        while (updated.length < target) {
-          const index = updated.length + 1
-          updated.push({ id: `ll-wm-${crypto.randomUUID()}`, name: `Washing Machine ${index}`, capacity: next.capacity, status: 'Available', queueCount: 0, availableAt: new Date().toISOString(), updatedAt: 'Just now' })
-        }
-        return updated
-      })
-    },
-    addMachine: () => setMachines(items => [...items, { id: `ll-wm-${crypto.randomUUID()}`, name: `Washing Machine ${items.length + 1}`, capacity: facility.capacity, status: 'Available', queueCount: 0, updatedAt: 'Just now' }]),
-    addMachines: (count, capacity = facility.capacity) => setMachines(items => {
-      const next = [...items]
-      for (let i = 0; i < count; i++) next.push({ id: `ll-wm-${crypto.randomUUID()}`, name: `Washing Machine ${next.length + 1}`, capacity, status: 'Available', queueCount: 0, updatedAt: 'Just now' })
-      return next
-    }),
-  }), [user, machines, queue, notifications, issues, facility])
-  return <Context.Provider value={value}>{children}</Context.Provider>
+  const app = useLiveAppState()
+  return <AppContext.Provider value={app}>{children}</AppContext.Provider>
 }
-export function useApp() { const context = useContext(Context); if (!context) throw new Error('useApp must be used within AppProvider'); return context }
+
+export function useApp() {
+  const app = useContext(AppContext)
+  if (!app) throw new Error('useApp must be used within AppProvider')
+  return app
+}

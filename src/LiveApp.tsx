@@ -1,9 +1,7 @@
-import { createClient, type Session } from '@supabase/supabase-js'
+import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
-
-// The publishable key is meant to be public; row level security protects the data.
-const db = createClient('https://osffwbsularroemdgjgh.supabase.co', 'sb_publishable_QqLIdHrDNj2d5UkQc0gQIQ_UgwxpJXV')
+import { Link, useParams } from 'react-router-dom'
+import { db } from './services/supabase'
 
 type Req = { id: number; user_id: string; status: string; machine_id: number | null; cycle_minutes: number; free_from: string; free_until: string; offered_at: string | null; ends_at: string | null }
 type Machine = { id: number; name: string; broken: boolean }
@@ -123,7 +121,7 @@ export function LiveApp() {
   return <main className="mx-auto max-w-md space-y-3 p-4">
     <h1 className="text-2xl font-bold">LaundryLoop</h1>
     {!session ? <Auth /> : <>
-      <button className="underline" onClick={() => db.auth.signOut()}>Log out</button>
+      <div className="flex justify-between gap-3"><Link className="underline" to={isAdmin ? "/admin" : "/student"}>Open dashboard</Link><button className="underline" onClick={() => db.auth.signOut()}>Log out</button></div>
       {message && <p className="rounded-lg bg-yellow-100 p-2">{message}</p>}
       {endingSoon && mine?.id === endingSoon.id && <p className="rounded-lg bg-orange-200 p-3">Your wash ends by {time(endingSoon.ends_at!)}. Go collect your clothes.</p>}
       {endingSoon && mine?.id === waiting[0]?.id && <p className="rounded-lg bg-orange-200 p-3">A machine frees up soon. You are next.</p>}

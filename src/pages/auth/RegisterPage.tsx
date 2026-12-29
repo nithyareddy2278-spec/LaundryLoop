@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Brand } from '../../components/common/Brand'
 import { useApp } from '../../context/AppContext'
 
@@ -7,7 +7,10 @@ export function RegisterPage() {
   const { register } = useApp()
   const navigate = useNavigate()
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
@@ -21,8 +24,17 @@ export function RegisterPage() {
       return
     }
 
-    register(name, String(data.get('email')), String(data.get('block')), rollNumber)
-    navigate('/student', { replace: true })
+    setBusy(true)
+    setMessage('')
+    try {
+      const signedIn = await register(name, String(data.get('email')), String(data.get('block')), rollNumber, String(data.get('password')))
+      if (signedIn) navigate('/student', { replace: true })
+      else setMessage('Check your email to confirm your account, then log in.')
+    } catch (error) {
+      setMessage(error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Registration failed.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -48,7 +60,9 @@ export function RegisterPage() {
               </select>
             </label>
           </div>
-          <button className="button button-primary button-full">Register</button>
+          <label>Password<input name="password" type="password" autoComplete="new-password" minLength={6} required /></label>
+          {message && <p role="status">{message}</p>}
+          <button className="button button-primary button-full" disabled={busy}>Register</button>
         </form>
       </section>
     </main>

@@ -1,10 +1,24 @@
-import { useState } from 'react'
-import { Bell, LogOut, Mail, ShieldCheck, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { useApp } from '../../context/AppContext'
 import { initials } from '../../utils/format'
+
 export function ProfilePage() {
-  const { user, logout } = useApp(); const navigate = useNavigate(); const [preferences, setPreferences] = useState({ queue: true, reminders: true, room: false }); const [saved, setSaved] = useState(false)
-  return <><PageHeader title="Profile & preferences" description="A few details about you and how you’d like to hear from us." /><section className="profile-card"><span className="profile-avatar">{initials(user?.name ?? 'Maya Patel')}</span><div className="profile-main"><h2>{user?.name}</h2><p><Mail size={14} /> {user?.email}</p><div className="profile-tags"><span>{user?.hostel}</span><span>Block {user?.block}</span>{user?.rollNumber && <span>{user.rollNumber}</span>}</div></div><button className="button button-outline button-small" onClick={() => setSaved(true)}>Edit details</button></section><div className="profile-grid"><section className="panel preference-panel"><div className="panel-heading"><span className="panel-step"><Bell size={16} /></span><div><h2>Notification preferences</h2><p>Choose the notes you’d like to receive.</p></div></div>{[{ key:'queue',title:'Queue updates',detail:'Place changes and machine allocations'},{key:'reminders',title:'Wash & collection reminders',detail:'A gentle nudge near the end of a cycle'},{key:'room',title:'Laundry room updates',detail:'Maintenance and availability changes'}].map(item => <label key={item.key} className="preference-row"><span><strong>{item.title}</strong><small>{item.detail}</small></span><input type="checkbox" checked={preferences[item.key as keyof typeof preferences]} onChange={e => setPreferences({ ...preferences, [item.key]: e.target.checked })} /></label>)}<button className="button button-primary button-small" onClick={() => setSaved(true)}>Save preferences</button>{saved && <p className="inline-notice">Preferences saved in this demo.</p>}</section><aside className="profile-settings"><div className="setting-row"><span className="setting-icon"><ShieldCheck size={18} /></span><div><strong>Account settings</strong><small>Secure college account (simulated)</small></div></div><button className="setting-row setting-button" onClick={() => navigate('/student/report')}><span className="setting-icon"><Wrench size={18} /></span><div><strong>Report an issue</strong><small>Machine trouble or a room concern</small></div><span>→</span></button><button className="setting-row setting-button logout-row" onClick={() => { logout(); navigate('/') }}><span className="setting-icon"><LogOut size={18} /></span><div><strong>Log out</strong><small>End this demo session</small></div><span>→</span></button></aside></div></>
+  const { user, logout } = useApp()
+  const navigate = useNavigate()
+  return (
+    <>
+      <PageHeader title="Profile" />
+      <section className="student-panel">
+        <div className="profile-main">
+          <span className="avatar">{initials(user?.name ?? '')}</span>
+          <h2>{user?.name}</h2>
+          <p>{user?.email}</p>
+          {user?.rollNumber && <p>Roll number {user.rollNumber}</p>}
+          {user?.block && <p>Block {user.block}</p>}
+        </div>
+        <button className="button button-outline" onClick={async () => { await logout(); navigate('/login') }}>Log out</button>
+      </section>
+    </>
+  )
 }

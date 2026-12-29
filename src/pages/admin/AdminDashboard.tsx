@@ -1,9 +1,24 @@
-import { ArrowRight, CircleAlert, Clock3, UsersRound, WashingMachine, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useApp } from '../../context/AppContext'
+
 export function AdminDashboard() {
-  const { machines, queue, issues, facility } = useApp(); const active = machines.filter(m => m.status !== 'Under maintenance').length; const unavailable = machines.filter(m => m.status === 'Under maintenance').length; const openIssues = issues.filter(i => i.status !== 'Resolved').length
-  return <><PageHeader eyebrow={`${facility.name.toUpperCase()} · BLOCK ${facility.block}`} title="Admin dashboard" action={<Link className="button button-outline button-small" to="/admin/settings">Facility settings <ArrowRight size={15} /></Link>} /><div className="summary-grid admin-summary"><div className="summary-item"><span className="summary-icon"><WashingMachine size={18} /></span><span><small>Active machines</small><strong>{active}</strong></span></div><div className="summary-item summary-maint"><span className="summary-icon"><Wrench size={18} /></span><span><small>Unavailable</small><strong>{unavailable}</strong></span></div><div className="summary-item summary-washing"><span className="summary-icon"><UsersRound size={18} /></span><span><small>Waiting students</small><strong>{queue.filter(q => q.status === 'Waiting').length + 8}</strong></span></div><div className="summary-item summary-issue"><span className="summary-icon"><CircleAlert size={18} /></span><span><small>Open issues</small><strong>{openIssues}</strong></span></div></div><div className="admin-overview-grid"><section className="panel admin-machine-overview"><div className="section-title"><div><h2>Machine overview</h2><p>Live status across the facility.</p></div><Link className="text-link" to="/admin/machines">Manage machines <ArrowRight size={14} /></Link></div><div className="admin-machine-list">{machines.slice(0, 5).map(machine => <div key={machine.id} className="admin-machine-row"><span className="admin-machine-symbol"><WashingMachine size={17} /></span><div className="admin-machine-name"><strong>{machine.name}</strong><small>{machine.capacity} kg · {machine.queueCount} waiting</small></div><StatusBadge status={machine.status} /></div>)}</div><Link to="/admin/machines" className="table-bottom-link">View all machines <ArrowRight size={14} /></Link></section><aside className="admin-side-stack"><section className="panel admin-queue-panel"><div className="section-title"><div><h2>Queue activity</h2><p>Students waiting for a match</p></div><Clock3 size={18} /></div><div className="queue-number">{queue.filter(q => q.status === 'Waiting').length + 8}<span>students waiting</span></div><div className="queue-avatars"><span>NW</span><span>EG</span><span>JP</span><span>+5</span><span>Typical wait <b>~24 min</b></span></div><Link to="/admin/queue" className="text-link">View queue <ArrowRight size={14} /></Link></section><section className="panel admin-issue-panel"><div className="section-title"><div><h2>Open reports</h2><p>Reported by students</p></div><CircleAlert size={18} /></div>{issues.filter(i => i.status !== 'Resolved').slice(0, 2).map(issue => <div key={issue.id} className="issue-mini"><span className="issue-mini-dot" /><span><b>{issue.category}</b><small>{issue.machineName} · {issue.date}</small></span></div>)}{openIssues === 0 && <p className="muted-copy">No open reports. Nice work.</p>}<Link to="/admin/reports" className="text-link">Review reports <ArrowRight size={14} /></Link></section></aside></div></>
+  const { machines, queue, issues, issuesError } = useApp()
+  return (
+    <>
+      <PageHeader title="Admin dashboard" />
+      <div className="summary-grid admin-summary">
+        <div className="summary-item"><span><small>Available</small><strong>{machines.filter(machine => machine.status === 'Available').length}</strong></span></div>
+        <div className="summary-item"><span><small>Maintenance</small><strong>{machines.filter(machine => machine.status === 'Under maintenance').length}</strong></span></div>
+        <div className="summary-item"><span><small>Students waiting</small><strong>{queue.filter(item => item.status === 'Waiting').length}</strong></span></div>
+        <div className="summary-item"><span><small>Recent reports</small><strong>{issuesError ? '—' : issues.length}</strong></span></div>
+      </div>
+      <section className="panel admin-machine-overview">
+        <h2>Machine overview</h2>
+        {machines.map(machine => <div className="admin-machine-row" key={machine.id}><strong>{machine.name}</strong><StatusBadge status={machine.status} /></div>)}
+        <Link className="text-link" to="/admin/machines">Manage machines</Link>
+      </section>
+    </>
+  )
 }

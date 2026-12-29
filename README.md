@@ -1,10 +1,10 @@
 # LaundryLoop
 
-LaundryLoop is a web app prototype for a shared hostel laundry room. It gives residents one place to check machine availability, join a queue, and report problems. Facility administrators can review requests and reports and update the demo facility.
+LaundryLoop is a web app prototype for a shared hostel laundry room. It gives residents one place to check machine availability, join a queue, and report problems. Facility administrators can review requests and reports and manage machine maintenance.
 
 ## Run locally
 
-Requires Git, npm, and Node.js 22.12 or later. No environment variables, credentials, or external services are required.
+Requires Git, npm, and Node.js 22.12 or later. Local builds need no environment variables. Using the live app requires internet access and an account on the existing LaundryLoop Supabase project.
 
 ```sh
 git clone https://github.com/nithyareddy2278-spec/LaundryLoop.git
@@ -13,24 +13,24 @@ npm ci
 npm run dev
 ```
 
-If you received the project as a ZIP, extract it, open a terminal in the folder containing `package.json`, and start at `npm ci`. Open [http://localhost:5173](http://localhost:5173) or the URL printed by Vite. Use the same hostname and port across visits because browser storage is tied to the site address. If macOS offloads project files from an iCloud-synced Desktop, keep the checkout downloaded or use a local folder outside iCloud.
+If you received the project as a ZIP, extract it, open a terminal in the folder containing `package.json`, and start at `npm ci`. Open [http://localhost:5173](http://localhost:5173) or the URL printed by Vite. Use the same hostname and port across visits to keep your sign-in session. If macOS offloads project files from an iCloud-synced Desktop, keep the checkout downloaded or use a local folder outside iCloud.
 
 ## Try the app
 
-The first screen is student registration. Fill in the form to open the student dashboard. Use **Log in** to choose a portal.
+Open the live homepage at `/` or choose a dashboard at `/login`. Sign in with an existing LaundryLoop account. The account’s Supabase profile determines which dashboard it can use. If registration requires email verification, follow the email prompt before signing in.
 
 | Portal | What to try |
 | --- | --- |
-| Student | Open your local profile or use the sample profile. View machines, submit or cancel a queue request, mark notifications as read, and report a machine issue. |
-| Admin | Change machine status or capacity, review the queue and issue reports, browse the sample student roster, and save facility settings. |
+| Student | View live machines, submit or cancel a queue request, check laundry status, and report a machine issue. |
+| Admin | Review live machine and queue status, mark machines broken or fixed, and view reports permitted by the database. |
 
-To see shared data, join the queue or submit an issue as a student. Sign out, select **Log in**, and open the admin portal. Look for the request under **Queue Management** or the issue under **Reports & Maintenance**. The public machine list is also available at `/availability`.
+Start and confirm collection through the assigned machine’s live page, such as `/machine/1`. For a two-device demo, use two test student accounts on the same deployment and check the queue from each device. Provide judges with a working test account before judging, especially if email confirmation is enabled.
 
 ## Data and demo scope
 
-The demo starts with six sample machines at Maple Hall. The app saves its demo session, facility, machines, queue, notifications, and issue reports in the current browser's local storage. Changes are shared between roles in that browser. Clear site data for the same localhost address and reload to restore the sample data.
+The live homepage and both dashboards use the same Supabase project. The scheduler and machine actions use that project’s existing RPCs. The app does not use browser-local demo data as a live queue or inventory. The browser may retain the Supabase sign-in session.
 
-Registration saves one student profile in the current browser. Portal selection is for local demonstration and has no credential checks or server-side access controls. Wash progress, history, allocation estimates, and portions of the student roster and reporting screens use sample data. The prototype has no backend, automatic machine allocation, hardware integration, or external notification delivery. Use sample details when trying the forms.
+Persistent notification history, a student roster, facility settings, and capacity or report-status editing require verified database support. Machine suggestions require capacity data and show unknown queue estimates when per-machine counts are unavailable.
 
 ## Production build
 
@@ -45,7 +45,7 @@ The build runs TypeScript checks for the app and Vite configuration, then writes
 
 Open the production site over HTTPS. Use the browser’s install or **Add to Home Screen** option. The installed app opens in its own window. To check installation locally, use the production preview URL on localhost. The service worker caches only eligible, versioned JavaScript and CSS assets. Page navigation, machine data, and API requests still require a connection.
 
-The left-side student navigation lists **Home**, **My Laundry**, **Notifications**, **Report Issue**, and **Profile**, in that order. Open notifications from the header bell. Tap any machine on Home for details and issue reporting. On Home, enter a time window and estimated load to compare machines that can fit a 45-minute wash. The suggestion favors machines with fewer students waiting and leaves queue priority alone. The main action follows the current queue request or simulated wash session. The existing queue and demo data remain local to each browser.
+The left-side student navigation lists **Home**, **My Laundry**, **Notifications**, **Report Issue**, and **Profile**. The notification bell shows current queue or wash updates. Tap any machine on Home for details and issue reporting.
 
 ## Technology and project structure
 
@@ -56,7 +56,6 @@ LaundryLoop uses React, TypeScript, Vite, React Router, Tailwind CSS, and Lucide
 | `src/App.tsx` | Routing and role-specific layouts |
 | `src/pages/` | Public, authentication, student, and administrator views |
 | `src/components/` | Shared layouts, machine cards, and status labels |
-| `src/context/AppContext.tsx` | Shared demo state and laundry actions |
-| `src/services/storage.ts` | Browser storage |
-| `src/data/mockData.ts` | Sample facility, users, machines, queue, and reports |
+| `src/context/AppContext.tsx` | Shared dashboard session, live data, and laundry actions |
+| `src/services/` | Shared Supabase client and dashboard data mapping |
 | `src/types/` and `src/styles/` | Data models and shared styling |

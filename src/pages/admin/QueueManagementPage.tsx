@@ -1,8 +1,21 @@
-import { Clock3, UsersRound } from 'lucide-react'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useApp } from '../../context/AppContext'
+
 export function QueueManagementPage() {
-  const { queue } = useApp(); const list = [...queue].sort((a,b) => (a.position || Infinity) - (b.position || Infinity))
-  return <><PageHeader title="Queue management" description="Availability requests and machine allocations across the facility." /><div className="queue-admin-summary"><div><UsersRound size={19} /><span><small>Requests today</small><strong>{list.length + 8}</strong></span></div><div><Clock3 size={19} /><span><small>Average estimated wait</small><strong>24 min</strong></span></div><div><span className="queue-health-dot" /><span><small>Scheduling approach</small><strong>Availability-first · FCFS</strong></span></div></div><div className="table-panel"><div className="table-title-row"><div><h2>Current queue</h2><p>Demo requests are shown alongside sample students.</p></div><span className="quiet-badge">{list.length + 8} waiting</span></div><div className="data-table-wrap"><table className="data-table"><thead><tr><th>POSITION</th><th>STUDENT</th><th>AVAILABILITY</th><th>WASH</th><th>STATUS</th></tr></thead><tbody>{list.map(item => <tr key={item.id}><td><span className="position-number">{item.position ? `#${item.position}` : '—'}</span></td><td><strong>{item.userName}</strong><small>{item.userId === 'student-01' ? 'You' : 'Maple Hall · Block B'}</small></td><td>Today, {item.from}–{item.until}</td><td>{item.duration} min</td><td><StatusBadge status={item.status} /></td></tr>)}{[{name:'Jordan Price', time:'2:00 pm–4:30 pm', duration:45, status:'Waiting'}, {name:'Samira Khan', time:'2:30 pm–5:00 pm', duration:60, status:'Waiting'}, {name:'Leo Chen', time:'3:00 pm–6:00 pm', duration:30, status:'Allocated'}].map((item,i) => <tr key={item.name}><td><span className="position-number">#{list.filter(q => q.position).length+i+1}</span></td><td><strong>{item.name}</strong><small>Maple Hall · Block B</small></td><td>Today, {item.time}</td><td>{item.duration} min</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody></table></div><div className="table-bottom-note">Scheduling is a UI preview only; automatic fair allocation is not enabled.</div></div></>
+  const { queue } = useApp()
+  return (
+    <>
+      <PageHeader title="Queue management" />
+      <div className="table-panel data-table-wrap">
+        <table className="data-table">
+          <thead><tr><th>Position</th><th>Request</th><th>Availability</th><th>Duration</th><th>Status</th></tr></thead>
+          <tbody>{queue.map(item => (
+            <tr key={item.id}><td>{item.position || '—'}</td><td>{item.userName}</td><td>{item.date} · {item.from}–{item.until}</td><td>{item.duration} min</td><td><StatusBadge status={item.status} /></td></tr>
+          ))}</tbody>
+        </table>
+        {queue.length === 0 && <p className="table-empty">No active requests.</p>}
+      </div>
+    </>
+  )
 }

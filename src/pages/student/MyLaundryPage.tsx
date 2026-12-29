@@ -1,49 +1,33 @@
-import { useState } from 'react'
+import { useApp } from '../../context/AppContext'
 import { timeLabel } from '../../utils/format'
 import { StudentAction } from './StudentAction'
 import { useStudentLaundry } from './studentLaundry'
 
-const history = [
-  { day: 'Yesterday, 6:20 pm', machine: 'Washing Machine 3', duration: 45 },
-  { day: 'Mon, Dec 22', machine: 'Washing Machine 1', duration: 60 },
-]
-
 export function MyLaundryPage() {
-  const { session, machine, seconds, request, allocation, readyMachine } = useStudentLaundry()
-  const [notice, setNotice] = useState('')
-  const queued = request ?? allocation
+  const { mine } = useApp()
+  const { session, machine, seconds, request } = useStudentLaundry()
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
   return (
     <>
       <h1>My Laundry</h1>
-      {session && machine ? (
+      {session ? (
         <section className="student-panel" aria-labelledby="current-wash">
-          <h2 id="current-wash">{machine.name}</h2>
-          {session.endsAt === undefined ? <p>Checked in · {session.duration} minute wash</p> : (
-            <>
-              <p>{seconds > 0 ? 'Wash in progress' : 'Ready for collection'}</p>
-              {seconds > 0 && <p><span role="timer" aria-label="Time remaining">{timer}</span> remaining · Ends at {timeLabel(new Date(session.endsAt).toISOString())}</p>}
-              <details className="student-disclosure">
-                <summary>Session options</summary>
-                <button type="button" className="button button-outline" onClick={() => setNotice('Delay reported in this demo.')}>Report delay</button>
-                {notice && <p role="status">{notice}</p>}
-              </details>
-            </>
-          )}
+          <h2 id="current-wash">{machine?.name ?? `Machine ${session.machine_id ?? 'assignment'}`}</h2>
+          {session.status === 'offered' && <p>Machine offered. Start from the machine’s page.</p>}
+          {session.status === 'washing' && <p><span role="timer" aria-label="Time remaining">{timer}</span> remaining · Ends at {timeLabel(session.ends_at ?? undefined)}</p>}
+          {session.status === 'collect' && <p>Ready for collection</p>}
         </section>
-      ) : queued ? (
+      ) : request ? (
         <section className="student-panel">
-          <h2>{request ? `Queue position #${request.position}` : 'Machine allocation'}</h2>
-          <p>{queued.from}–{queued.until} · {queued.duration} minute wash</p>
+          <h2>Queue position #{request.position}</h2>
+          <p>{request.from}–{request.until} · {request.duration} minute wash</p>
         </section>
-      ) : <p>{readyMachine ? 'A machine is available for check-in.' : 'No active wash or queue request.'}</p>}
+      ) : <p>No active wash or queue request.</p>}
       <div className="student-actions"><StudentAction onLaundry /></div>
       <details className="student-disclosure">
-        <summary>Wash history</summary>
-        <ul className="student-history">
-          {history.map(entry => <li key={entry.day}><strong>{entry.machine}</strong><span>{entry.day} · {entry.duration} min · Completed</span></li>)}
-        </ul>
+        <summary>Most recent request</summary>
+        {mine ? <p>{mine.status} · {mine.cycle_minutes} minutes</p> : <p>No requests yet.</p>}
       </details>
     </>
   )

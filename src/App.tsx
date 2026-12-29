@@ -7,6 +7,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { AvailabilityPage } from './pages/public/AvailabilityPage'
 import { MachineDetailPage } from './pages/public/MachineDetailPage'
 import { LoginPage } from './pages/auth/LoginPage'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { StudentDashboard } from './pages/student/StudentDashboard'
 import { QueuePage } from './pages/student/QueuePage'
@@ -22,10 +23,11 @@ import { StudentManagementPage } from './pages/admin/StudentManagementPage'
 import { FacilitySettingsPage } from './pages/admin/FacilitySettingsPage'
 
 export default function App() {
-  return <AppProvider><BrowserRouter><Routes>
+  return <BrowserRouter><AppProvider><Routes>
     <Route path="/" element={<LiveApp />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
+    <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/availability" element={<AvailabilityPage />} />
     <Route path="/machine/:machineId" element={<LiveApp />} />
     <Route element={<ProtectedRoute role="student" />}><Route path="/student" element={<StudentLayout />}>
@@ -35,5 +37,5 @@ export default function App() {
       <Route index element={<AdminDashboard />} /><Route path="machines" element={<MachineManagementPage />} /><Route path="queue" element={<QueueManagementPage />} /><Route path="reports" element={<ReportsPage />} /><Route path="students" element={<StudentManagementPage />} /><Route path="settings" element={<FacilitySettingsPage />} />
     </Route></Route>
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></BrowserRouter></AppProvider>
+  </Routes></AppProvider></BrowserRouter>
 }

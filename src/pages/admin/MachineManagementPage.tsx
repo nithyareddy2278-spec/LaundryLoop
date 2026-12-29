@@ -1,10 +1,24 @@
-import { useState } from 'react'
-import { Plus, WashingMachine } from 'lucide-react'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useApp } from '../../context/AppContext'
-import type { MachineStatus } from '../../types'
+
 export function MachineManagementPage() {
-  const { machines, addMachine, setMachineStatus, updateMachine } = useApp(); const [notice, setNotice] = useState('')
-  return <><PageHeader title="Machine management" description="Add machines, adjust capacity, or update operational status." action={<button className="button button-primary button-small" onClick={() => { addMachine(); setNotice('A new machine was added to the shared demo list.') }}><Plus size={16} /> Add machine</button>} />{notice && <p className="inline-notice">{notice}</p>}<div className="table-panel"><div className="table-title-row"><div><h2>Maple Hall · Block B</h2><p>{machines.length} machines · IDs are generated automatically</p></div><span className="quiet-badge"><span className="live-dot" /> Shared demo data</span></div><div className="machine-management-list">{machines.map((machine, index) => <article key={machine.id} className="machine-management-row"><div className="machine-management-index">{String(index + 1).padStart(2, '0')}</div><span className="machine-management-icon"><WashingMachine size={20} /></span><div className="machine-management-copy"><strong>{machine.name}</strong><small>ID · {machine.id}</small></div><label className="capacity-control"><span>CAPACITY</span><select aria-label={`${machine.name} capacity`} value={machine.capacity} onChange={event => updateMachine(machine.id, { capacity: Number(event.target.value) })}>{[5,6,7,8,9,10,12].map(value => <option key={value} value={value}>{value} kg</option>)}</select></label><div className="machine-status-control"><StatusBadge status={machine.status} /><select aria-label={`Set ${machine.name} status`} value={machine.status} onChange={event => { setMachineStatus(machine.id, event.target.value as MachineStatus); setNotice(`${machine.name} status updated.`) }}><option>Available</option><option>Washing</option><option>Reserved</option><option>Awaiting collection</option><option>Under maintenance</option></select></div></article>)}</div><div className="table-bottom-note"><span>Machine identifiers are system-generated and cannot be edited.</span><span>Changes appear immediately in student availability.</span></div></div></>
+  const { machines, setBroken, busy } = useApp()
+  return (
+    <>
+      <PageHeader title="Machine management" />
+      <div className="table-panel">
+        {machines.map(machine => (
+          <div className="machine-management-row" key={machine.id}>
+            <div className="machine-management-copy"><strong>{machine.name}</strong>{machine.capacity !== null && <small>{machine.capacity} kg</small>}</div>
+            <StatusBadge status={machine.status} />
+            <button className="button button-outline" disabled={busy} onClick={() => setBroken(machine.id, machine.status !== 'Under maintenance')}>
+              {machine.status === 'Under maintenance' ? 'Free or fix' : 'Mark broken'}
+            </button>
+          </div>
+        ))}
+        {machines.length === 0 && <p className="table-empty">No machines configured.</p>}
+      </div>
+    </>
+  )
 }

@@ -28,7 +28,7 @@ export function findMachine(machines: Machine[], from: string, until: string, lo
 
   return machines
     .flatMap(machine => {
-      if (machine.status === 'Under maintenance' || machine.capacity < loadKg) return []
+      if (machine.status === 'Under maintenance' || machine.capacity === null || machine.capacity < loadKg) return []
       const readyAt = machine.status === 'Available'
         ? now.getTime()
         : Date.parse(machine.availableAt ?? '')
@@ -37,5 +37,5 @@ export function findMachine(machines: Machine[], from: string, until: string, lo
       if (start + estimatedWashMinutes * 60_000 > window.end) return []
       return [{ machine, start }]
     })
-    .sort((a, b) => a.machine.queueCount - b.machine.queueCount || a.start - b.start || a.machine.capacity - b.machine.capacity)[0]
+    .sort((a, b) => (a.machine.queueCount ?? Infinity) - (b.machine.queueCount ?? Infinity) || a.start - b.start || (a.machine.capacity ?? 0) - (b.machine.capacity ?? 0))[0]
 }
