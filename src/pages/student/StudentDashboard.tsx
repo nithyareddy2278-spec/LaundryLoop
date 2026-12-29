@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { timeLabel } from '../../utils/format'
-import { MachineFinder } from './MachineFinder'
+import { QueuePage } from './QueuePage'
+import { useStudentLaundry } from './studentLaundry'
 import { StudentAction } from './StudentAction'
 
 export function StudentDashboard() {
   const { machines, user } = useApp()
+  const { session } = useStudentLaundry()
 
   return (
     <>
@@ -16,10 +18,9 @@ export function StudentDashboard() {
         <div className="student-heading">
           <h2 id="machine-availability">Machine availability</h2>
         </div>
-        <div className="student-actions">
-          <StudentAction />
-        </div>
-        <MachineFinder />
+        {session && session.status !== 'offered'
+          ? <div className="student-actions"><StudentAction /></div>
+          : <>{session && <div className="student-actions"><StudentAction /></div>}<QueuePage embedded /></>}
         {machines.length === 0 && <p>No machines configured.</p>}
         <ul className="student-machine-list">
           {machines.map(machine => (
