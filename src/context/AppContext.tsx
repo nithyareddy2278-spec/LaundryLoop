@@ -168,7 +168,7 @@ function useLiveAppState() {
     profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
     mine, history, dataReady: Boolean(current), dataError, actionError, busy,
     signIn, register, logout: signOut,
-    joinQueue: (from: string, until: string, minutes: number) => run(() => db.rpc('join_queue', { p_from: from, p_until: until, p_minutes: minutes })),
+    joinQueue: (slots: { from: string; until: string }[], minutes: number) => run(() => db.rpc('join_queue_slots', { p_slots: slots, p_minutes: minutes })),
     leaveQueue: () => run(() => db.rpc('leave_queue')),
     addIssue: (id: string, category: string, description: string) => run(() => db.from('issues').insert({
       machine_id: Number(id), user_id: uid, description: description ? `${category}: ${description}` : category,

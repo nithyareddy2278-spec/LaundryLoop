@@ -15,12 +15,12 @@ export function StudentDashboard() {
     <>
       <h1 className="student-welcome">Welcome, {user?.name}</h1>
       <section aria-labelledby="machine-availability">
-        <div className="student-heading">
-          <h2 id="machine-availability">Machine availability</h2>
-        </div>
         {session && session.status !== 'offered'
           ? <div className="student-actions"><StudentAction /></div>
           : <>{session && <div className="student-actions"><StudentAction /></div>}<QueuePage embedded /></>}
+        <div className="student-heading">
+          <h2 id="machine-availability">Machine availability</h2>
+        </div>
         {machines.length === 0 && <p>No machines configured.</p>}
         <ul className="student-machine-list">
           {machines.map(machine => (
