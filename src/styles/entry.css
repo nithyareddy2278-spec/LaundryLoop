@@ -48,6 +48,24 @@
   margin-top: 6px;
 }
 
+#root .login-submit {
+  background: #d2ddc9;
+}
+
+#root .login-submit:hover:not(:disabled) {
+  background: #c4d2b9;
+}
+
+#root .login-submit:active:not(:disabled),
+#root .login-submit[aria-busy='true'] {
+  background: #aebfa1;
+}
+
+#root .login-submit:focus-visible {
+  outline: 2px solid var(--olive-dark);
+  outline-offset: 2px;
+}
+
 @media (max-width: 420px) {
   .entry-card .form-row {
     grid-template-columns: 1fr;

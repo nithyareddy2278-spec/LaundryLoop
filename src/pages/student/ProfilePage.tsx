@@ -13,9 +13,9 @@ export function ProfilePage() {
         <div className="profile-main">
           <span className="avatar">{initials(user?.name ?? '')}</span>
           <h2>{user?.name}</h2>
+          <p>Block {user?.block || 'A'}</p>
           <p>{user?.email}</p>
           {user?.rollNumber && <p>Roll number {user.rollNumber}</p>}
-          {user?.block && <p>Block {user.block}</p>}
         </div>
         <button className="button button-outline" onClick={async () => { await logout(); navigate('/', { replace: true }) }}>Log out</button>
       </section>

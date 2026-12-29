@@ -54,7 +54,7 @@ export function RegisterPage() {
             <label>Roll number<input name="rollNumber" defaultValue="1234" required /></label>
             <label>
               Hostel block
-              <select name="block" defaultValue="B">
+              <select name="block" defaultValue="A">
                 <option>A</option>
                 <option>B</option>
                 <option>C</option>

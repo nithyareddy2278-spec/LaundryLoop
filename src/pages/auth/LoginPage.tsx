@@ -65,7 +65,7 @@ export function LoginPage({ portal = 'student' }: { portal?: 'student' | 'admin'
           <Link className="text-link" to="/reset-password" state={{ portal }}>Forgot password?</Link>
           {error ? <p role="alert">{error}</p> : user && user.role !== portal && <p role="status">{wrongRole}</p>}
           {user && user.role === otherPortal && <Link className="text-link" to={otherPortal === 'admin' ? '/admin/login' : '/login'}>Continue to the {otherPortal} portal</Link>}
-          <button className="button button-primary button-full" disabled={busy || !authReady}>{busy ? 'Signing in…' : 'Log in'}</button>
+          <button className="button button-primary button-full login-submit" aria-busy={busy} disabled={busy || !authReady}>{busy ? 'Signing in…' : 'Log in'}</button>
         </form>
       </section>
     </main>
