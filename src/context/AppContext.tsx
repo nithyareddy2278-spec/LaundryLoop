@@ -159,7 +159,7 @@ function useLiveAppState() {
   const mine = history.find(row => activeStatuses.includes(row.status)) ?? history[0] ?? null
   const requests = mine && activeStatuses.includes(mine.status) && !rows.some(row => row.id === mine.id)
     ? [...rows, mine] : rows
-  const machines = (current?.machines ?? []).map(row => machineView(row, requests.find(request => request.machine_id === row.id)))
+  const machines = (current?.machines ?? []).filter(row => !row.retired_at).map(row => machineView(row, requests.find(request => request.machine_id === row.id)))
   const queue = queueView(requests, uid ?? '', user?.name ?? '')
   const issues = current?.issues ?? []
   const signOut = async () => { await db.auth.signOut({ scope: 'local' }) }
@@ -187,6 +187,8 @@ function useLiveAppState() {
       machine_id: Number(id), user_id: uid, description: description ? `${category}: ${description}` : category,
     })),
     setBroken: (id: string, broken: boolean) => run(() => db.rpc('admin_set_machine', { p_machine: Number(id), p_broken: broken })),
+    addMachine: (name: string) => run(() => db.rpc('admin_add_machine', { p_name: name })),
+    removeMachine: (id: string) => run(() => db.rpc('admin_remove_machine', { p_machine: Number(id) })),
   }
 }
 

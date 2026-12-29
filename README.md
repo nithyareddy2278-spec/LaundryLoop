@@ -34,6 +34,13 @@ The LaundryLoop registration and reset forms require at least eight characters a
 
 ## Production build
 
+### Machine management database update
+
+Apply [the machine management migration](docs/migrations/001_machine_management.sql)
+in the LaundryLoop Supabase SQL Editor before using the add and remove controls.
+Removal retires the machine and preserves its historical records. Active
+reservations, washes and collections must finish first.
+
 ```sh
 npm run build
 npm run preview

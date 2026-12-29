@@ -5,7 +5,7 @@ import { db } from './services/supabase'
 import { notices } from './services/notices'
 
 type Req = { id: number; user_id: string; status: string; machine_id: number | null; cycle_minutes: number; free_from: string; free_until: string; offered_at: string | null; ends_at: string | null }
-type Machine = { id: number; name: string; broken: boolean }
+type Machine = { id: number; name: string; broken: boolean; retired_at?: string | null }
 type Run = (action: PromiseLike<{ error: { message: string } | null }>) => void
 
 const box = 'rounded-xl border bg-white p-4 space-y-2'
@@ -64,7 +64,7 @@ export function LiveApp() {
     if (failed) return setMessage(failed.message)
     const last = mine.data?.[0] as Req | undefined
     const all = (q.data ?? []) as Req[]
-    setMachines(m.data ?? [])
+    setMachines((m.data ?? []).filter((machine: Machine) => !machine.retired_at))
     setRequests(last && !active.includes(last.status) ? [...all, last] : all)
     setAdmin(Boolean(p.data?.is_admin))
   }, [uid])

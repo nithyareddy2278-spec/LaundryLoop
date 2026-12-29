@@ -21,6 +21,7 @@ export interface LiveMachine {
   capacity?: number
   capacity_kg?: number
   updated_at?: string
+  retired_at?: string | null
 }
 
 export interface LiveIssue {
