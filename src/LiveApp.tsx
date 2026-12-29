@@ -10,7 +10,7 @@ type Run = (action: PromiseLike<{ error: { message: string } | null }>) => void
 
 const box = 'rounded-xl border bg-white p-4 space-y-2'
 const input = 'w-full rounded-lg border p-2'
-const button = 'rounded-lg bg-black px-4 py-2 text-white'
+const button = 'button button-primary'
 const active = ['waiting', 'offered', 'washing', 'collect']
 const time = (value: number | string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -111,9 +111,7 @@ export function LiveApp() {
 
       <section className={box}>
         {mine?.status === 'waiting' && <p>You are number {waiting.indexOf(mine) + 1}. Estimated start: {starts[mine.id] ? time(starts[mine.id]) : 'unknown'}</p>}
-        {mine?.status === 'offered' && <p>Machine {mine.machine_id} is yours. Scan its QR and start before {time(Date.parse(mine.offered_at!) + 600000)}.</p>}
         {mine?.status === 'washing' && <p>Washing on machine {mine.machine_id} until {time(mine.ends_at!)}.</p>}
-        {mine?.status === 'collect' && <p>Collect your clothes from machine {mine.machine_id}, then scan its QR to confirm.</p>}
         {mine && ['waiting', 'offered'].includes(mine.status) && <button className="underline" onClick={() => run(db.rpc('leave_queue'))}>Leave queue</button>}
         {(!mine || !active.includes(mine.status)) && <form onSubmit={join} className="space-y-2">
           {mine && ['missed', 'expired'].includes(mine.status) && <p>Your last turn was {mine.status}. Pick a new time.</p>}
