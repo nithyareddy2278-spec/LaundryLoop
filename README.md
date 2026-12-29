@@ -99,6 +99,7 @@ A machine's page can also be opened directly, for example `/machine/1`.
 
 - Codex was used for UI/UX changes and helped with the backend.
 - Claude was used to help draft the documentation and this README.
+- Claude was used to voiceover the demo video.
 
 ## Credits
 
