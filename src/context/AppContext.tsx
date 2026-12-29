@@ -27,7 +27,9 @@ export function AppProvider({ children }: PropsWithChildren) {
   useEffect(() => { writeStored('facility', facility) }, [facility])
 
   const value = useMemo<AppContextValue>(() => ({
-    user, machines, queue, notifications, issues, facility,
+    user, machines, notifications, issues, facility,
+    // Positions are worked out from the current order, so they stay correct when someone leaves.
+    queue: queue.map((item, index) => ({ ...item, position: item.status === 'Waiting' ? queue.slice(0, index + 1).filter(other => other.status === 'Waiting').length : 0 })),
     signIn: (role) => setUser(role === 'admin' ? demoAdmin : role === 'guest' ? { ...demoStudent, id: 'guest-01', name: 'Guest', role: 'guest' } : readStored('student-profile', demoStudent)),
     register: (name, email, block, rollNumber) => {
       const existing = user?.role === 'student' && user.id !== demoStudent.id
