@@ -6,12 +6,11 @@ import { useStudentLaundry } from './studentLaundry'
 import { TimeSlot } from './TimeSlot'
 
 export function QueuePage({ embedded = false }: { embedded?: boolean }) {
-  const { queue, joinQueue, leaveQueue, busy, mine } = useApp()
+  const { joinQueue, leaveQueue, busy, mine } = useApp()
   const { request, allocation } = useStudentLaundry()
   const active = request ?? allocation
   const [slots, setSlots] = useState([0])
   const [duration, setDuration] = useState(45)
-  const waiting = queue.filter(item => item.status === 'Waiting').length
   const now = new Date()
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
   const today = now.toISOString().slice(0, 10)
@@ -38,7 +37,7 @@ export function QueuePage({ embedded = false }: { embedded?: boolean }) {
       {!embedded && <PageHeader title={active ? 'Your queue request' : 'Join Queue'} />}
       {active ? (
         <section className="student-panel">
-          <h2>{request ? `Position #${request.position} of ${waiting}` : 'Allocated'}</h2>
+          {!request && <h2>Allocated</h2>}
           <p>{active.from}–{active.until} · {active.duration} minute wash</p>
           <button type="button" className="button button-outline" disabled={busy} onClick={leaveQueue}>Leave queue</button>
         </section>
