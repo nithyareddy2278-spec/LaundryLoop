@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext'
 import { useStudentLaundry } from './studentLaundry'
 
 export function QueuePage({ embedded = false }: { embedded?: boolean }) {
-  const { queue, joinQueue, leaveQueue, busy } = useApp()
+  const { queue, joinQueue, leaveQueue, busy, mine } = useApp()
   const { request, allocation } = useStudentLaundry()
   const active = request ?? allocation
   const [slots, setSlots] = useState([0])
@@ -43,6 +43,8 @@ export function QueuePage({ embedded = false }: { embedded?: boolean }) {
         </section>
       ) : (
         <form className="student-panel form-stack" onSubmit={submit}>
+          {mine?.status === 'expired' && <p role="alert">No machine was free during your times. Please choose another time.</p>}
+          {mine?.status === 'missed' && <p role="alert">You did not start within 10 minutes, so your turn passed. Please choose another time.</p>}
           <h2>When are you free?</h2>
           {slots.map(id => (
             <div key={id} className="form-stack">
