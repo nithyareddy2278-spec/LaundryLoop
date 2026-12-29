@@ -19,8 +19,6 @@ import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { MachineManagementPage } from './pages/admin/MachineManagementPage'
 import { QueueManagementPage } from './pages/admin/QueueManagementPage'
 import { ReportsPage } from './pages/admin/ReportsPage'
-import { StudentManagementPage } from './pages/admin/StudentManagementPage'
-import { FacilitySettingsPage } from './pages/admin/FacilitySettingsPage'
 
 export default function App() {
   return <BrowserRouter><AppProvider><Routes>
@@ -34,7 +32,7 @@ export default function App() {
       <Route index element={<StudentDashboard />} /><Route path="machine/:machineId" element={<MachineDetailPage student />} /><Route path="queue" element={<QueuePage />} /><Route path="laundry" element={<MyLaundryPage />} /><Route path="notifications" element={<NotificationsPage />} /><Route path="report" element={<ReportIssuePage />} /><Route path="profile" element={<ProfilePage />} />
     </Route></Route>
     <Route element={<ProtectedRoute role="admin" />}><Route path="/admin" element={<AppLayout kind="admin" />}>
-      <Route index element={<AdminDashboard />} /><Route path="machines" element={<MachineManagementPage />} /><Route path="queue" element={<QueueManagementPage />} /><Route path="reports" element={<ReportsPage />} /><Route path="students" element={<StudentManagementPage />} /><Route path="settings" element={<FacilitySettingsPage />} />
+      <Route index element={<AdminDashboard />} /><Route path="machines" element={<MachineManagementPage />} /><Route path="queue" element={<QueueManagementPage />} /><Route path="reports" element={<ReportsPage />} />
     </Route></Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AppProvider></BrowserRouter>
