@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Brand } from '../../components/common/Brand'
 import { db } from '../../services/supabase'
 import { NewPasswordFields, newPasswordError } from './PasswordFields'
@@ -21,6 +21,7 @@ function subscribeRecovery(notify: () => void) {
 }
 
 export function ResetPasswordPage() {
+  const login = useLocation().state?.portal === 'admin' ? '/admin/login' : '/login'
   const recovery = useSyncExternalStore(subscribeRecovery, () => recoveryMode)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -60,7 +61,7 @@ export function ResetPasswordPage() {
 
   return (
     <main className="entry-page">
-      <header className="entry-header"><Brand /><Link to="/login" className="text-link">Log in</Link></header>
+      <header className="entry-header"><Brand /><Link to={login} className="text-link">Log in</Link></header>
       <section className="entry-card" aria-labelledby="reset-title">
         <h1 id="reset-title">{complete ? 'Password updated' : recovery ? 'Choose a new password' : 'Reset password'}</h1>
         {!complete && (

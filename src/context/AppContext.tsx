@@ -162,7 +162,7 @@ function useLiveAppState() {
   const machines = (current?.machines ?? []).map(row => machineView(row, requests.find(request => request.machine_id === row.id)))
   const queue = queueView(requests, uid ?? '', user?.name ?? '')
   const issues = current?.issues ?? []
-  const signOut = async () => { await db.auth.signOut() }
+  const signOut = async () => { await db.auth.signOut({ scope: 'local' }) }
 
   return {
     user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),

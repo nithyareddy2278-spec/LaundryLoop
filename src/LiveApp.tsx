@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { db } from './services/supabase'
 import { notices } from './services/notices'
 
@@ -34,6 +34,7 @@ function estimates(machines: Machine[], queue: Req[]) {
 
 export function LiveApp() {
   const { machineId } = useParams()
+  const navigate = useNavigate()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [machines, setMachines] = useState<Machine[]>([])
@@ -100,11 +101,11 @@ export function LiveApp() {
   const shown = machines.filter(m => !machineId || m.id === Number(machineId))
 
   if (!authReady) return <main className="mx-auto max-w-md p-4" role="status">Checking your session…</main>
-  if (!session) return <Navigate to="/login" replace state={{ machinePath: machineId ? `/machine/${machineId}` : null }} />
+  if (!session) return <Navigate to="/login" replace state={{ returnTo: machineId ? `/machine/${machineId}` : '/live' }} />
 
   return <main className="mx-auto max-w-md space-y-3 p-4">
     <h1 className="text-2xl font-bold">LaundryLoop</h1>
-      <div className="flex justify-between gap-3"><Link className="underline" to={isAdmin ? "/admin" : "/student"}>Open dashboard</Link><button className="underline" onClick={() => db.auth.signOut()}>Log out</button></div>
+      <div className="flex justify-between gap-3"><Link className="underline" to={isAdmin ? "/admin" : "/student"}>Open dashboard</Link><button className="underline" onClick={async () => { await db.auth.signOut({ scope: 'local' }); navigate('/', { replace: true }) }}>Log out</button></div>
       {message && <p className="rounded-lg bg-yellow-100 p-2">{message}</p>}
       {alerts.map(alert => <p key={alert.text} role="alert" className="rounded-lg bg-orange-200 p-3">{alert.text}</p>)}
 

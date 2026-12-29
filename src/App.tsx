@@ -6,6 +6,7 @@ import { StudentLayout } from './components/layout/StudentLayout'
 import { AppLayout } from './components/layout/AppLayout'
 import { AvailabilityPage } from './pages/public/AvailabilityPage'
 import { MachineDetailPage } from './pages/public/MachineDetailPage'
+import { PortalSelectionPage } from './pages/auth/PortalSelectionPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -22,8 +23,10 @@ import { ReportsPage } from './pages/admin/ReportsPage'
 
 export default function App() {
   return <BrowserRouter><AppProvider><Routes>
-    <Route path="/" element={<LiveApp />} />
-    <Route path="/login" element={<LoginPage />} />
+    <Route path="/" element={<PortalSelectionPage />} />
+    <Route path="/live" element={<LiveApp />} />
+    <Route path="/login" element={<LoginPage key="student" />} />
+    <Route path="/admin/login" element={<LoginPage key="admin" portal="admin" />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/availability" element={<AvailabilityPage />} />

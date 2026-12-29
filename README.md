@@ -17,7 +17,7 @@ If you received the project as a ZIP, extract it, open a terminal in the folder 
 
 ## Try the app
 
-Open `/login` to sign in or create a student account with a personal or college email. Registration defaults the roll number to 1234, and students can edit it. Supabase Auth assigns each account its own ID. The Supabase profile determines which dashboard opens. If email verification is enabled, confirm the account before signing in.
+Open the homepage and choose **Student Portal** or **Admin Portal**. The student portal also lets you create an account with a personal or college email. Registration defaults the roll number to 1234, and students can edit it. Supabase Auth assigns each account its own ID. The Supabase profile determines which dashboard opens. If email verification is enabled, confirm the account before signing in.
 
 | Portal | What to try |
 | --- | --- |

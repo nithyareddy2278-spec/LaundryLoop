@@ -17,7 +17,7 @@ export function ProfilePage() {
           {user?.rollNumber && <p>Roll number {user.rollNumber}</p>}
           {user?.block && <p>Block {user.block}</p>}
         </div>
-        <button className="button button-outline" onClick={async () => { await logout(); navigate('/login') }}>Log out</button>
+        <button className="button button-outline" onClick={async () => { await logout(); navigate('/', { replace: true }) }}>Log out</button>
       </section>
     </>
   )
