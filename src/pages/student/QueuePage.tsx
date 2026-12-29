@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { useApp } from '../../context/AppContext'
 import { useStudentLaundry } from './studentLaundry'
+import { TimeSlot } from './TimeSlot'
 
 export function QueuePage({ embedded = false }: { embedded?: boolean }) {
   const { queue, joinQueue, leaveQueue, busy, mine } = useApp()
@@ -48,11 +49,7 @@ export function QueuePage({ embedded = false }: { embedded?: boolean }) {
           <h2>When are you free?</h2>
           {slots.map(id => (
             <div key={id} className="form-stack">
-              <label>Date<input type="date" name={`date${id}`} defaultValue={today} min={today} required /></label>
-              <div className="form-row">
-                <label>Available from<input type="time" name={`from${id}`} required /></label>
-                <label>Available until<input type="time" name={`until${id}`} required /></label>
-              </div>
+              <TimeSlot id={id} today={today} duration={duration} />
               {slots.length > 1 && <button type="button" className="button button-outline" onClick={() => setSlots(list => list.filter(item => item !== id))}>Remove this time</button>}
             </div>
           ))}
