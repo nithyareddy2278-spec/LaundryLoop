@@ -60,7 +60,7 @@ export function LoginPage({ portal = 'student' }: { portal?: 'student' | 'admin'
       <section className="entry-card" aria-labelledby="login-title">
         <h1 id="login-title">{portal === 'admin' ? 'Admin Login' : returnTo ? 'Log in' : 'Student Login'}</h1>
         <form className="form-stack" onSubmit={submit}>
-          <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
+          <label>Email address<input name="email" type="email" autoComplete="email" defaultValue={portal === 'admin' ? 'laundryloop.hackathon.admin@example.com' : ''} required /></label>
           <LoginPasswordField />
           <Link className="text-link" to="/reset-password" state={{ portal }}>Forgot password?</Link>
           {error ? <p role="alert">{error}</p> : user && user.role !== portal && <p role="status">{wrongRole}</p>}
