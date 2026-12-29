@@ -13,6 +13,6 @@ export function MachineCard({ machine, compact = false }: { machine: Machine; co
     <div className="machine-heading"><div><h3>{machine.name}</h3>{machine.capacity !== null && <span>{machine.capacity} kg capacity</span>}</div></div>
     <div className="machine-data"><div><span className="data-label">{machine.status === 'Washing' ? 'Cycle ends' : 'Ready to start'}</span><strong>{machine.status === 'Washing' ? timeLabel(machine.cycleEndsAt) : availability}</strong></div><div><span className="data-label">New student wait</span><strong>{wait}</strong></div></div>
     {machine.status === 'Washing' && <p className="machine-footnote"><Clock3 size={13} /> Next new start includes the queue after cycle completion.</p>}
-    <div className="machine-card-footer"><span><UsersRound size={14} /> {machine.queueCount === null ? 'Queue estimate unavailable' : `${machine.queueCount} waiting`}</span><span>Updated {machine.updatedAt}</span></div>
+    <div className="machine-card-footer"><span><UsersRound size={14} /> {machine.queueCount === null ? 'Queue estimate unavailable' : `${machine.queueCount} waiting`}</span></div>
   </article>
 }

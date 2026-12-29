@@ -22,7 +22,6 @@ export function MachineDetailPage({ student = false }: { student?: boolean }) {
             <dl className="machine-facts">
               {machine.status === 'Washing' && <div><dt>Current cycle ends</dt><dd>{timeLabel(machine.cycleEndsAt)}</dd></div>}
               <div><dt>Estimated next start</dt><dd>{machine.status === 'Available' ? 'Ready now' : timeLabel(machine.availableAt)}</dd></div>
-              <div><dt>Last updated</dt><dd>{machine.updatedAt}</dd></div>
             </dl>
           </section>
           {user?.role === 'student' && (
