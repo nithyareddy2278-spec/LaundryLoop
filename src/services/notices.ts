@@ -3,13 +3,9 @@ import type { LiveMachine, LiveRequest } from './liveLaundry'
 const WARNING = 10 * 60_000
 const START_LIMIT = 10 * 60_000
 
-export interface Notice { text: string; urgent: boolean }
+export interface Notice { id: string; text: string; urgent: boolean }
 
 const clock = (value: number) => new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-const inMinutes = (ms: number) => {
-  const minutes = Math.max(1, Math.ceil(ms / 60_000))
-  return `${minutes} minute${minutes === 1 ? '' : 's'}`
-}
 
 // Same rule as the database scheduler: shortest free time first,
 // but only if everyone who joined earlier can still finish.
@@ -35,15 +31,14 @@ export function notices(requests: LiveRequest[], machines: LiveMachine[], userId
   const name = (id: number | null) => machines.find(m => m.id === id)?.name ?? 'your machine'
 
   if (mine.status === 'offered' && mine.offered_at) {
-    return [{ urgent: true, text: `${name(mine.machine_id)} is yours. Put your clothes in and start before ${clock(Date.parse(mine.offered_at) + START_LIMIT)}.` }]
+    return [{ id: `${mine.id}:offered:${mine.offered_at}`, urgent: true, text: `${name(mine.machine_id)} is yours. Put your clothes in and start before ${clock(Date.parse(mine.offered_at) + START_LIMIT)}.` }]
   }
   if (mine.status === 'collect' || (mine.status === 'washing' && mine.ends_at && Date.parse(mine.ends_at) <= now)) {
-    return [{ urgent: true, text: `Your wash is done. Collect your clothes from ${name(mine.machine_id)} now, someone may be waiting.` }]
+    return [{ id: `${mine.id}:done`, urgent: true, text: `Your wash is done. Collect your clothes from ${name(mine.machine_id)} now, someone may be waiting.` }]
   }
   if (mine.status === 'washing' && mine.ends_at) {
-    const left = Date.parse(mine.ends_at) - now
-    return left <= WARNING
-      ? [{ urgent: true, text: `Your wash on ${name(mine.machine_id)} ends in ${inMinutes(left)}. Get ready to collect your clothes.` }]
+    return Date.parse(mine.ends_at) - now <= WARNING
+      ? [{ id: `${mine.id}:ending`, urgent: true, text: `Your wash on ${name(mine.machine_id)} ends at ${clock(Date.parse(mine.ends_at))}. Get ready to collect your clothes.` }]
       : []
   }
 
@@ -59,8 +54,8 @@ export function notices(requests: LiveRequest[], machines: LiveMachine[], userId
     const next = pickNext(waiting, at)
     if (!next) continue
     if (next.id === mine.id) {
-      return [{ urgent: true, text: at > now
-        ? `${name(machine)} should be free in about ${inMinutes(at - now)}. You are likely next, so get your clothes ready.`
+      return [{ id: `${mine.id}:next:${machine}`, urgent: true, text: at > now
+        ? `${name(machine)} should be free around ${clock(at)}. You are likely next, so get your clothes ready.`
         : `You are likely next on ${name(machine)}. It is waiting for the last user to collect their clothes.` }]
     }
     waiting = waiting.filter(r => r.id !== next.id)

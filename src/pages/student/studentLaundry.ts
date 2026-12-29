@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import type { useInbox } from './inbox'
 
 export function useStudentLaundryState() {
   const { machines, queue, mine } = useApp()
@@ -22,5 +23,5 @@ export function useStudentLaundryState() {
 }
 
 export function useStudentLaundry() {
-  return useOutletContext<ReturnType<typeof useStudentLaundryState>>()
+  return useOutletContext<ReturnType<typeof useStudentLaundryState> & { inbox: ReturnType<typeof useInbox> }>()
 }

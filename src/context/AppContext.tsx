@@ -167,7 +167,11 @@ function useLiveAppState() {
   return {
     user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),
     profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
-    notices: notices(requests, current?.machines ?? [], uid ?? ''),
+    notices: [
+      ...notices(requests, current?.machines ?? [], uid ?? ''),
+      ...(mine?.status === 'missed' ? [{ id: `${mine.id}:missed`, urgent: true, text: 'You did not start within 10 minutes, so your turn passed.' }] : []),
+      ...(mine?.status === 'expired' ? [{ id: `${mine.id}:expired`, urgent: true, text: 'Your free times passed before a machine was available.' }] : []),
+    ],
     mine, history, dataReady: Boolean(current), dataError, actionError, busy,
     signIn, register, logout: signOut,
     joinQueue: (slots: { from: string; until: string }[], minutes: number) => run(() => db.rpc('join_queue_slots', { p_slots: slots, p_minutes: minutes })),

@@ -1,24 +1,27 @@
-import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
-import { useApp } from '../../context/AppContext'
-
-const messages: Record<string, string> = {
-  waiting: 'Your request is in the queue.',
-  offered: 'A machine is ready for you.',
-  washing: 'Your wash is in progress.',
-  collect: 'Your clothes are ready for collection.',
-  missed: 'You missed your last offer.',
-  expired: 'Your last request expired.',
-}
+import { useStudentLaundry } from './studentLaundry'
 
 export function NotificationsPage() {
-  const { mine, notices } = useApp()
-  const message = notices.length ? null : mine && messages[mine.status]
-  return <><PageHeader title="Notifications" />{notices.length || message ? (
-    <section className="student-panel">
-      {notices.map(notice => <p key={notice.text} role="alert">{notice.text}</p>)}
-      {message && <p>{message}</p>}
-      <Link className="student-secondary" to="/student/laundry">My Laundry</Link>
-    </section>
-  ) : <p>No active laundry updates.</p>}</>
+  const { inbox } = useStudentLaundry()
+  const groups = [
+    { title: 'New', items: inbox.items.filter(item => !item.read) },
+    { title: 'Earlier', items: inbox.items.filter(item => item.read) },
+  ].filter(group => group.items.length)
+
+  return <><PageHeader title="Notifications" />
+    {!groups.length && <p>No notifications yet.</p>}
+    {groups.map(group => (
+      <section key={group.title} className="form-stack" style={{ marginBottom: 20 }}>
+        <h2>{group.title}</h2>
+        {group.items.map(item => (
+          <button key={item.id} type="button" className="student-panel" onClick={() => inbox.markRead(item.id)}
+            style={{ textAlign: 'left', width: '100%', opacity: item.read ? 0.55 : 1, fontWeight: item.read ? 400 : 700 }}>
+            <span>{item.read ? 'Read' : '● New'} · {new Date(item.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+            <br />
+            <span>{item.text}</span>
+          </button>
+        ))}
+      </section>
+    ))}
+  </>
 }
