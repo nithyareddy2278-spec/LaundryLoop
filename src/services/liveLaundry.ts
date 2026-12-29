@@ -43,6 +43,7 @@ export function machineView(row: LiveMachine, request?: LiveRequest): Machine {
     capacity: row.capacity_kg ?? row.capacity ?? null,
     status,
     cycleEndsAt: status === 'Washing' ? request?.ends_at ?? undefined : undefined,
+    collectSince: status === 'Awaiting collection' ? request?.ends_at ?? undefined : undefined,
     queueCount: null,
     updatedAt: row.updated_at ? new Date(row.updated_at).toLocaleString() : '—',
   }

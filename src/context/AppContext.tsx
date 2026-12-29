@@ -168,6 +168,11 @@ function useLiveAppState() {
     user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),
     profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
     notices: [
+      // A request cancelled after its wash finished means an admin freed the machine.
+      ...history.filter(row => row.status === 'cancelled' && row.ends_at
+        && Date.now() - Date.parse(row.ends_at) >= 0 && Date.now() - Date.parse(row.ends_at) < 24 * 60 * 60_000
+        && current?.machines.some(m => m.id === row.machine_id && !m.broken))
+        .map(row => ({ id: `${row.id}:removed`, urgent: true, text: `An admin freed ${current?.machines.find(m => m.id === row.machine_id)?.name} because your clothes weren't collected. Please go to the admin to get them.` })),
       ...notices(requests, current?.machines ?? [], uid ?? ''),
       ...(mine?.status === 'missed' ? [{ id: `${mine.id}:missed`, urgent: true, text: 'You did not start within 10 minutes, so your turn passed.' }] : []),
       ...(mine?.status === 'expired' ? [{ id: `${mine.id}:expired`, urgent: true, text: 'Your free times passed before a machine was available.' }] : []),

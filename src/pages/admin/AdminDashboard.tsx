@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useApp } from '../../context/AppContext'
+import { Overdue } from '../../components/machines/Overdue'
 
 export function AdminDashboard() {
   const { machines, queue, issues, issuesError } = useApp()
@@ -15,7 +16,7 @@ export function AdminDashboard() {
       </div>
       <section className="panel admin-machine-overview">
         <h2>Machine overview</h2>
-        {machines.map(machine => <div className="admin-machine-row" key={machine.id}><strong>{machine.name}</strong><StatusBadge status={machine.status} /></div>)}
+        {machines.map(machine => <div className="admin-machine-row" key={machine.id}><strong>{machine.name}</strong><StatusBadge status={machine.status} /><Overdue machine={machine} /></div>)}
         <Link className="text-link" to="/admin/machines">Manage machines</Link>
       </section>
     </>
