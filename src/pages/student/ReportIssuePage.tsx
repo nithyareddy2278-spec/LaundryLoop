@@ -1,10 +1,51 @@
-import { useState } from 'react'
-import { ArrowRight, CircleHelp, Wrench } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useApp } from '../../context/AppContext'
+
+const categories = ['Machine malfunction', 'Incorrect availability', 'Unattended clothes', 'Incorrect washing duration', 'Unregistered machine usage', 'Other']
+
 export function ReportIssuePage() {
-  const { machines, issues, addIssue } = useApp(); const [machine, setMachine] = useState(machines[0]?.name ?? ''); const [category, setCategory] = useState('Machine malfunction'); const [description, setDescription] = useState(''); const [notice, setNotice] = useState('')
-  const submit = (event: React.FormEvent) => { event.preventDefault(); addIssue(machine, category, description); setDescription(''); setNotice('Thanks. Your demo report has been added below.') }
-  return <><PageHeader title="Report an issue" description="Select the machine and issue category." /><div className="report-layout"><form onSubmit={submit} className="panel report-form"><div className="panel-heading"><span className="panel-step"><CircleHelp size={17} /></span><div><h2>Tell us what happened</h2><p>Reports are visible to the demo administrator.</p></div></div><label>Washing machine<select value={machine} onChange={e => setMachine(e.target.value)}>{machines.map(item => <option key={item.id}>{item.name}</option>)}</select></label><label>Issue category<select value={category} onChange={e => setCategory(e.target.value)}>{['Machine malfunction','Incorrect availability','Unattended clothes','Incorrect washing duration','Unregistered machine usage','Other'].map(item => <option key={item}>{item}</option>)}</select></label><label>A little more detail <span className="optional">OPTIONAL</span><textarea rows={4} maxLength={400} value={description} onChange={e => setDescription(e.target.value)} placeholder="What did you notice? A short description helps." /></label><button className="button button-primary">Send report <ArrowRight size={16} /></button>{notice && <p className="inline-notice">{notice}</p>}<p className="form-privacy">This is a demo report. No notification is sent to staff.</p></form><aside className="report-aside"><span className="report-aside-icon"><Wrench size={20} /></span><span className="eyebrow">WHAT HAPPENS NEXT</span><h2>Report review</h2><p>Reports are added to the local demo list so the administrator can review them in Reports &amp; Maintenance.</p></aside></div><div className="section-gap"><div className="section-heading-inline"><div><span className="eyebrow">YOUR NOTES</span><h2>Previous reports</h2></div><span className="count-label">{issues.length} reports</span></div><div className="report-list">{issues.map(issue => <article key={issue.id} className="report-row"><div className="report-row-icon"><Wrench size={17} /></div><div className="report-row-copy"><h3>{issue.category} · {issue.machineName}</h3><p>{issue.description || 'No description provided.'}</p><small>{issue.date}</small></div><StatusBadge status={issue.status} /></article>)}</div></div></>
+  const { machines, issues, addIssue } = useApp()
+  const [params] = useSearchParams()
+  const selected = machines.find(machine => machine.id === params.get('machine'))
+  const [notice, setNotice] = useState('')
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const machine = selected ?? machines.find(item => item.id === data.get('machine'))
+    if (!machine) return
+    addIssue(machine.name, String(data.get('category')), String(data.get('description')).trim())
+    form.reset()
+    setNotice('Report submitted.')
+  }
+
+  return (
+    <>
+      {selected && <Link className="back-link student-back" to={`/student/machine/${selected.id}`}>Back to machine</Link>}
+      <PageHeader title="Report an issue" description={selected?.name} />
+      {machines.length > 0 ? (
+        <form className="student-panel form-stack" onSubmit={submit}>
+          {!selected && <label>Washing machine<select name="machine" required>{machines.map(machine => <option key={machine.id} value={machine.id}>{machine.name}</option>)}</select></label>}
+          <label>Issue category<select name="category">{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+          <label>Details (optional)<textarea name="description" rows={4} maxLength={400} /></label>
+          <button className="button button-primary student-primary">Send report</button>
+          {notice && <p role="status">{notice}</p>}
+        </form>
+      ) : <p>No machines configured.</p>}
+      <details className="student-disclosure">
+        <summary>Previous reports</summary>
+        <ul className="student-history">{issues.map(issue => (
+          <li key={issue.id}>
+            <strong>{issue.category} · {issue.machineName}</strong>
+            {issue.description && <span>{issue.description}</span>}
+            <span>{issue.date} · <StatusBadge status={issue.status} /></span>
+          </li>
+        ))}</ul>
+      </details>
+    </>
+  )
 }

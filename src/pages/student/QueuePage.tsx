@@ -1,13 +1,52 @@
 import { useState } from 'react'
-import { ArrowRight, Check, Clock3, Info, LogOut, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { useApp } from '../../context/AppContext'
 import { timeLabel } from '../../utils/format'
+import { useStudentLaundry } from './studentLaundry'
+
+const startTimes = ['1:00 pm', '1:30 pm', '2:00 pm', '2:30 pm', '3:00 pm', '3:30 pm', '4:00 pm']
+const endTimes = ['3:00 pm', '4:00 pm', '5:00 pm', '5:30 pm', '6:00 pm', '7:00 pm', '8:00 pm']
+
 export function QueuePage() {
-  const { user, queue, joinQueue, leaveQueue, machines } = useApp()
-  const own = queue.find(item => item.userId === user?.id && item.status === 'Waiting')
-  const [from, setFrom] = useState('2:00 pm'); const [until, setUntil] = useState('5:00 pm'); const [duration, setDuration] = useState(45); const [message, setMessage] = useState('')
-  const earliest = [...machines].filter(m => m.status !== 'Under maintenance').sort((a, b) => new Date(a.availableAt ?? 0).getTime() - new Date(b.availableAt ?? 0).getTime())[0]
-  return <><PageHeader title="Smart queue" description="Tell us when you’ll be around. We’ll find a machine that fits." />{own ? <div className="queue-active"><div className="queue-position"><span>YOUR PLACE IN LINE</span><strong>#{own.position}</strong><small>of {queue.filter(item => item.status === 'Waiting').length} students</small></div><div className="queue-active-copy"><span className="status-badge status-available"><i />Request active</span><h2>You’re on the list, {user?.name.split(' ')[0]}.</h2><p>We’ll look for a machine during your availability and send you an update when a spot opens up.</p><div className="queue-details"><span><Clock3 size={15} /> Today, {own.from}–{own.until}</span><span>{own.duration} minute wash</span></div><button className="button button-outline" onClick={leaveQueue}><LogOut size={15} /> Leave queue</button></div></div> : <div className="queue-layout"><section className="panel queue-form"><div className="panel-heading"><span className="panel-step">01</span><div><h2>Your availability</h2><p>Pick a window that works for you.</p></div></div><form onSubmit={event => { event.preventDefault(); joinQueue(duration, from, until); setMessage('Your availability was added to the demo queue.') }} className="form-stack"><label>Preferred date<input type="date" defaultValue={new Date().toISOString().slice(0, 10)} min={new Date().toISOString().slice(0, 10)} /></label><div className="form-row"><label>Available from<select value={from} onChange={e => setFrom(e.target.value)}>{['1:00 pm','1:30 pm','2:00 pm','2:30 pm','3:00 pm','3:30 pm','4:00 pm'].map(x => <option key={x}>{x}</option>)}</select></label><label>Available until<select value={until} onChange={e => setUntil(e.target.value)}>{['3:00 pm','4:00 pm','5:00 pm','5:30 pm','6:00 pm','7:00 pm','8:00 pm'].map(x => <option key={x}>{x}</option>)}</select></label></div><fieldset className="duration-field"><legend>Expected wash duration</legend><div className="duration-options">{[30,45,60,90].map(minutes => <button type="button" key={minutes} onClick={() => setDuration(minutes)} className={duration === minutes ? 'selected' : ''}>{minutes}<small>min</small>{duration === minutes && <Check size={13} />}</button>)}</div></fieldset><div className="info-callout"><Info size={16} /><span>We use your availability to estimate a fair fit. This is not a fixed time-slot booking.</span></div><button className="button button-primary button-full">Join smart queue <ArrowRight size={16} /></button>{message && <p className="inline-notice">{message}</p>}</form></section><aside className="queue-preview"><div className="preview-icon"><Sparkles size={20} /></div><span className="eyebrow">A QUICK PREVIEW</span><h2>What might happen next</h2><p>Based on the room right now, your estimate may look something like this.</p><div className="preview-line"><span className="preview-dot" /><div><small>Estimated place</small><strong>#{queue.filter(item => item.status === 'Waiting').length + 1} in line</strong></div></div><div className="preview-line"><span className="preview-dot" /><div><small>Earliest likely start</small><strong>{timeLabel(earliest?.availableAt)}</strong></div></div><div className="preview-line"><span className="preview-dot" /><div><small>Likely machine</small><strong>{earliest?.name ?? 'To be determined'}</strong></div></div><p className="preview-footnote">Estimates are for demonstration and may change as the room updates.</p><Link to="/student/laundry" className="text-link">See my laundry <ArrowRight size={14} /></Link></aside></div>}</>
+  const { queue, joinQueue, leaveQueue, machines } = useApp()
+  const { request, allocation } = useStudentLaundry()
+  const active = request ?? allocation
+  const [from, setFrom] = useState('2:00 pm')
+  const [until, setUntil] = useState('5:00 pm')
+  const [duration, setDuration] = useState(45)
+  const earliest = machines.filter(machine => machine.status !== 'Under maintenance')
+    .sort((a, b) => new Date(a.availableAt ?? 0).getTime() - new Date(b.availableAt ?? 0).getTime())[0]
+  const waiting = queue.filter(item => item.status === 'Waiting').length
+  const today = new Date().toISOString().slice(0, 10)
+
+  return (
+    <>
+      <Link to="/student" className="back-link student-back">Back to availability</Link>
+      <PageHeader title={active ? 'Your queue request' : 'Join Queue'} />
+      {active ? (
+        <section className="student-panel">
+          <h2>{request ? `Position #${request.position} of ${waiting}` : 'Allocated'}</h2>
+          <p>{active.from}–{active.until} · {active.duration} minute wash</p>
+          {request && <button type="button" className="button button-outline" onClick={leaveQueue}>Leave queue</button>}
+        </section>
+      ) : (
+        <form className="student-panel form-stack" onSubmit={event => { event.preventDefault(); joinQueue(duration, from, until) }}>
+          <p>{machines.filter(machine => machine.status === 'Available').length} machines available now</p>
+          <label>Preferred date<input type="date" defaultValue={today} min={today} /></label>
+          <div className="form-row">
+            <label>Available from<select value={from} onChange={event => setFrom(event.target.value)}>{startTimes.map(time => <option key={time}>{time}</option>)}</select></label>
+            <label>Available until<select value={until} onChange={event => setUntil(event.target.value)}>{endTimes.map(time => <option key={time}>{time}</option>)}</select></label>
+          </div>
+          <label>Wash duration<select value={duration} onChange={event => setDuration(Number(event.target.value))}>{[30, 45, 60, 90].map(minutes => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select></label>
+          <details className="student-disclosure">
+            <summary>Queue estimate</summary>
+            <p>Position #{waiting + 1} · {earliest?.name ?? 'Machine to be determined'}</p>
+            <p>Estimated start {timeLabel(earliest?.availableAt)}. This is a demo estimate.</p>
+          </details>
+          <button className="button button-primary student-primary">Join Queue</button>
+        </form>
+      )}
+    </>
+  )
 }
