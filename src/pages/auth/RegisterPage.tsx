@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { Brand } from '../../components/common/Brand'
 import { useApp } from '../../context/AppContext'
+import { NewPasswordFields, newPasswordError } from './PasswordFields'
 
 export function RegisterPage() {
   const { register } = useApp()
@@ -9,6 +10,7 @@ export function RegisterPage() {
 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -17,21 +19,21 @@ export function RegisterPage() {
     const name = String(data.get('name')).trim()
     const rollNumber = String(data.get('rollNumber')).trim()
 
-    if (!name || !rollNumber) {
-      const field = form.elements.namedItem(!name ? 'name' : 'rollNumber') as HTMLInputElement
-      field.value = ''
-      field.reportValidity()
-      return
-    }
+    const password = String(data.get('password'))
+    const validation = !name || !rollNumber ? 'Enter your full name and roll number.' : newPasswordError(password, String(data.get('confirmPassword')))
+    setError(validation)
+    setMessage('')
+    if (validation) return
 
     setBusy(true)
     setMessage('')
     try {
-      const signedIn = await register(name, String(data.get('email')), String(data.get('block')), rollNumber, String(data.get('password')))
+      const signedIn = await register(name, String(data.get('email')).trim(), String(data.get('block')), rollNumber, password)
       if (signedIn) navigate('/student', { replace: true })
-      else setMessage('Check your email to confirm your account, then log in.')
+      else setMessage('Check your email to confirm your account. If you already registered, log in or reset your password.')
     } catch (error) {
-      setMessage(error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Registration failed.')
+      const failure = error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Registration failed.'
+      setError(/already registered|already exists/i.test(failure) ? 'An account already exists for this email. Log in or reset your password.' : failure)
     } finally {
       setBusy(false)
     }
@@ -47,9 +49,9 @@ export function RegisterPage() {
         <h1 id="register-title">Student registration</h1>
         <form className="form-stack" onSubmit={submit}>
           <label>Full name<input name="name" autoComplete="name" required /></label>
-          <label>College email<input name="email" type="email" autoComplete="email" required /></label>
+          <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
           <div className="form-row">
-            <label>Roll number<input name="rollNumber" required /></label>
+            <label>Roll number<input name="rollNumber" defaultValue="1234" required /></label>
             <label>
               Hostel block
               <select name="block" defaultValue="B">
@@ -60,7 +62,8 @@ export function RegisterPage() {
               </select>
             </label>
           </div>
-          <label>Password<input name="password" type="password" autoComplete="new-password" minLength={6} required /></label>
+          <NewPasswordFields />
+          {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
           <button className="button button-primary button-full" disabled={busy}>Register</button>
         </form>

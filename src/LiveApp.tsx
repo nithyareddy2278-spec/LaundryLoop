@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { db } from './services/supabase'
 
 type Req = { id: number; user_id: string; status: string; machine_id: number | null; cycle_minutes: number; free_from: string; free_until: string; offered_at: string | null; ends_at: string | null }
@@ -12,29 +12,6 @@ const input = 'w-full rounded-lg border p-2'
 const button = 'rounded-lg bg-black px-4 py-2 text-white'
 const active = ['waiting', 'offered', 'washing', 'collect']
 const time = (value: number | string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-function Auth() {
-  const [isNew, setNew] = useState(false)
-  const [error, setError] = useState('')
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const f = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
-    const login = { email: f.email, password: f.password }
-    const { error } = isNew
-      ? await db.auth.signUp({ ...login, options: { data: { name: f.name, roll_number: f.roll, block: f.block } } })
-      : await db.auth.signInWithPassword(login)
-    setError(error?.message ?? '')
-  }
-  return <form onSubmit={submit} className={box}>
-    <h2 className="font-bold">{isNew ? 'Create account' : 'Log in'}</h2>
-    {isNew && <><input name="name" required placeholder="Name" className={input} /><input name="roll" placeholder="Roll number" className={input} /><input name="block" placeholder="Hostel block" className={input} /></>}
-    <input name="email" type="email" required placeholder="Email" className={input} />
-    <input name="password" type="password" required minLength={6} placeholder="Password" className={input} />
-    <p className="text-red-600">{error}</p>
-    <button className={button}>{isNew ? 'Sign up' : 'Log in'}</button>
-    <button type="button" className="ml-3 underline" onClick={() => setNew(!isNew)}>{isNew ? 'I have an account' : 'New here?'}</button>
-  </form>
-}
 
 // Rough start times: each waiting wash takes the machine that frees up first.
 function estimates(machines: Machine[], queue: Req[]) {
@@ -57,6 +34,7 @@ function estimates(machines: Machine[], queue: Req[]) {
 export function LiveApp() {
   const { machineId } = useParams()
   const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(false)
   const [machines, setMachines] = useState<Machine[]>([])
   const [requests, setRequests] = useState<Req[]>([])
   const [isAdmin, setAdmin] = useState(false)
@@ -64,8 +42,10 @@ export function LiveApp() {
   const uid = session?.user.id
 
   useEffect(() => {
-    db.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = db.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = db.auth.onAuthStateChange((_event, next) => {
+      setSession(next)
+      setAuthReady(true)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -118,9 +98,11 @@ export function LiveApp() {
   const endingSoon = queue.find(r => r.status === 'washing' && r.ends_at && Date.parse(r.ends_at) - Date.now() <= 300000)
   const shown = machines.filter(m => !machineId || m.id === Number(machineId))
 
+  if (!authReady) return <main className="mx-auto max-w-md p-4" role="status">Checking your session…</main>
+  if (!session) return <Navigate to="/login" replace state={{ machinePath: machineId ? `/machine/${machineId}` : null }} />
+
   return <main className="mx-auto max-w-md space-y-3 p-4">
     <h1 className="text-2xl font-bold">LaundryLoop</h1>
-    {!session ? <Auth /> : <>
       <div className="flex justify-between gap-3"><Link className="underline" to={isAdmin ? "/admin" : "/student"}>Open dashboard</Link><button className="underline" onClick={() => db.auth.signOut()}>Log out</button></div>
       {message && <p className="rounded-lg bg-yellow-100 p-2">{message}</p>}
       {endingSoon && mine?.id === endingSoon.id && <p className="rounded-lg bg-orange-200 p-3">Your wash ends by {time(endingSoon.ends_at!)}. Go collect your clothes.</p>}
@@ -159,6 +141,5 @@ export function LiveApp() {
         </section>
       })}
       {!machineId && <p>{waiting.length} waiting in the queue.</p>}
-    </>}
   </main>
 }

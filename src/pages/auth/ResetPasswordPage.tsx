@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Brand } from '../../components/common/Brand'
 import { db } from '../../services/supabase'
+import { NewPasswordFields, newPasswordError } from './PasswordFields'
 
 let recoveryMode = false
 const recoveryListeners = new Set<() => void>()
@@ -32,7 +33,13 @@ export function ResetPasswordPage() {
     setMessage('')
     try {
       if (recovery) {
-        const { error } = await db.auth.updateUser({ password: String(data.get('password')) })
+        const password = String(data.get('password'))
+        const validation = newPasswordError(password, String(data.get('confirmPassword')))
+        if (validation) {
+          setMessage(validation)
+          return
+        }
+        const { error } = await db.auth.updateUser({ password })
         if (error) throw error
         setComplete(true)
         await db.auth.signOut({ scope: 'local' })
@@ -59,7 +66,7 @@ export function ResetPasswordPage() {
         {!complete && (
           <form className="form-stack" onSubmit={submit}>
             {recovery
-              ? <label>New password<input key="password" name="password" type="password" autoComplete="new-password" minLength={6} required /></label>
+              ? <NewPasswordFields />
               : <label>Email<input key="email" name="email" type="email" autoComplete="email" required /></label>}
             <button className="button button-primary button-full" disabled={busy}>{recovery ? 'Save password' : 'Send reset link'}</button>
           </form>

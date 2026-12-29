@@ -17,7 +17,7 @@ If you received the project as a ZIP, extract it, open a terminal in the folder 
 
 ## Try the app
 
-Open the live homepage at `/` or choose a dashboard at `/login`. Sign in with an existing LaundryLoop account. The account’s Supabase profile determines which dashboard it can use. If registration requires email verification, follow the email prompt before signing in.
+Open `/login` to sign in or create a student account with a personal or college email. Registration defaults the roll number to 1234, and students can edit it. Supabase Auth assigns each account its own ID. The Supabase profile determines which dashboard opens. If email verification is enabled, confirm the account before signing in.
 
 | Portal | What to try |
 | --- | --- |
@@ -30,7 +30,7 @@ Start and confirm collection through the assigned machine’s live page, such as
 
 The live homepage and both dashboards use the same Supabase project. The scheduler and machine actions use that project’s existing RPCs. The app does not use browser-local demo data as a live queue or inventory. The browser may retain the Supabase sign-in session.
 
-Persistent notification history, a student roster, facility settings, and capacity or report-status editing require verified database support. Machine suggestions require capacity data and show unknown queue estimates when per-machine counts are unavailable.
+The LaundryLoop registration and reset forms require at least eight characters and matching confirmation. Supabase’s existing six-character minimum remains unchanged, so valid older passwords still work at login. Persistent notification history, a student roster, facility settings, and capacity or report-status editing require verified database support. Machine suggestions require capacity data and show unknown queue estimates when per-machine counts are unavailable.
 
 ## Production build
 

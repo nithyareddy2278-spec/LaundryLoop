@@ -7,12 +7,13 @@ import type { User } from '../types'
 
 type Result = { error: { message: string } | null }
 type Portal = 'student' | 'admin'
-type Snapshot = { ownerId: string; machines: LiveMachine[]; requests: LiveRequest[]; mine: LiveRequest | null; issues: LiveIssue[]; issuesError: string | null }
+type Profile = { id: string; role: Portal; name: string; rollNumber: string | null; block: string | null }
+type Snapshot = { ownerId: string; machines: LiveMachine[]; requests: LiveRequest[]; history: LiveRequest[]; issues: LiveIssue[]; issuesError: string | null }
 
-async function roleFor(id: string): Promise<Portal> {
-  const { data, error } = await db.from('profiles').select('is_admin').eq('id', id).maybeSingle()
+async function profileFor(id: string): Promise<Profile> {
+  const { data, error } = await db.from('profiles').select('name,roll_number,block,is_admin').eq('id', id).single()
   if (error) throw error
-  return data?.is_admin === true ? 'admin' : 'student'
+  return { id, name: data.name, rollNumber: data.roll_number, block: data.block, role: data.is_admin === true ? 'admin' : 'student' }
 }
 
 function errorText(error: unknown) {
@@ -24,7 +25,7 @@ function useLiveAppState() {
   const dashboard = /^\/(student|admin)(\/|$)/.test(pathname) || pathname === '/availability'
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [profile, setProfile] = useState<{ id: string; role: Portal } | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [profileError, setProfileError] = useState<{ id: string; message: string } | null>(null)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [dataError, setDataError] = useState('')
@@ -33,7 +34,8 @@ function useLiveAppState() {
   const actionRunning = useRef(false)
 
   const uid = session?.user.id
-  const role = profile && profile.id === uid ? profile.role : undefined
+  const currentProfile = profile?.id === uid ? profile : null
+  const role = currentProfile?.role
   const currentProfileError = profileError && profileError.id === uid ? profileError.message : ''
   const current = snapshot?.ownerId === uid ? snapshot : null
 
@@ -57,9 +59,9 @@ function useLiveAppState() {
   useEffect(() => {
     if (!uid) return
     let disposed = false
-    void roleFor(uid).then(next => {
+    void profileFor(uid).then(next => {
       if (!disposed) {
-        setProfile({ id: uid, role: next })
+        setProfile(next)
         setProfileError(null)
       }
     }).catch(error => {
@@ -73,17 +75,17 @@ function useLiveAppState() {
     try {
       const tick = await db.rpc('tick').abortSignal(signal)
       const issueQuery = db.from('issues').select('*').order('id', { ascending: false }).limit(50)
-      const [machines, requests, mine, issues] = await Promise.all([
+      const [machines, requests, history, issues] = await Promise.all([
         db.from('machines').select('*').order('id').abortSignal(signal),
         db.from('requests').select('id,user_id,status,machine_id,cycle_minutes,free_from,free_until,offered_at,ends_at')
           .in('status', activeStatuses).order('created_at').order('id').abortSignal(signal),
         db.from('requests').select('id,user_id,status,machine_id,cycle_minutes,free_from,free_until,offered_at,ends_at')
-          .eq('user_id', uid).order('id', { ascending: false }).limit(1).abortSignal(signal),
+          .eq('user_id', uid).order('id', { ascending: false }).limit(50).abortSignal(signal),
         (role === 'admin' ? issueQuery : issueQuery.eq('user_id', uid)).abortSignal(signal),
       ])
       if (signal.aborted) return
-      if (machines.error || requests.error || mine.error) throw machines.error || requests.error || mine.error
-      setSnapshot({ ownerId: uid, machines: machines.data ?? [], requests: requests.data ?? [], mine: mine.data?.[0] ?? null, issues: issues.data ?? [], issuesError: issues.error?.message ?? null })
+      if (machines.error || requests.error || history.error) throw machines.error || requests.error || history.error
+      setSnapshot({ ownerId: uid, machines: machines.data ?? [], requests: requests.data ?? [], history: history.data ?? [], issues: issues.data ?? [], issuesError: issues.error?.message ?? null })
       setDataError(tick.error ? 'Queue refresh is unavailable. Machine and request data may be delayed.' : '')
     } catch (error) {
       if (!signal.aborted) setDataError(errorText(error))
@@ -128,28 +130,34 @@ function useLiveAppState() {
   async function signIn(email: string, password: string) {
     const { data, error } = await db.auth.signInWithPassword({ email, password })
     if (error) throw error
-    return roleFor(data.user.id)
+    const next = await profileFor(data.user.id)
+    setProfile(next)
+    return next.role
   }
 
   async function register(name: string, email: string, block: string, rollNumber: string, password: string) {
-    const { data, error } = await db.auth.signUp({ email, password, options: { data: { name, roll_number: rollNumber, block } } })
+    const { data, error } = await db.auth.signUp({ email, password, options: {
+      data: { name, roll_number: rollNumber, block },
+      emailRedirectTo: new URL('/login', window.location.origin).href,
+    } })
     if (error) throw error
     return Boolean(data.session)
   }
 
-  const metadata = session?.user.user_metadata
-  const user: User | null = uid && role ? {
+  const user: User | null = uid && currentProfile ? {
     id: uid,
     email: session.user.email ?? '',
-    name: metadata?.name || session.user.email || 'Student',
-    rollNumber: metadata?.roll_number,
-    block: metadata?.block || '',
+    name: currentProfile.name,
+    rollNumber: currentProfile.rollNumber ?? undefined,
+    block: currentProfile.block ?? '',
     hostel: '',
-    role,
+    role: currentProfile.role,
   } : null
   const rows = current?.requests ?? []
-  const requests = current?.mine && activeStatuses.includes(current.mine.status) && !rows.some(row => row.id === current.mine?.id)
-    ? [...rows, current.mine] : rows
+  const history = current?.history ?? []
+  const mine = history.find(row => activeStatuses.includes(row.status)) ?? history[0] ?? null
+  const requests = mine && activeStatuses.includes(mine.status) && !rows.some(row => row.id === mine.id)
+    ? [...rows, mine] : rows
   const machines = (current?.machines ?? []).map(row => machineView(row, requests.find(request => request.machine_id === row.id)))
   const queue = queueView(requests, uid ?? '', user?.name ?? '')
   const issues = current?.issues ?? []
@@ -158,7 +166,7 @@ function useLiveAppState() {
   return {
     user, authReady: authReady && (!uid || Boolean(role) || Boolean(currentProfileError)),
     profileError: currentProfileError, machines, queue, issues, issuesError: current?.issuesError,
-    mine: current?.mine ?? null, dataReady: Boolean(current), dataError, actionError, busy,
+    mine, history, dataReady: Boolean(current), dataError, actionError, busy,
     signIn, register, logout: signOut,
     joinQueue: (from: string, until: string, minutes: number) => run(() => db.rpc('join_queue', { p_from: from, p_until: until, p_minutes: minutes })),
     leaveQueue: () => run(() => db.rpc('leave_queue')),

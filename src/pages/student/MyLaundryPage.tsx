@@ -4,7 +4,8 @@ import { StudentAction } from './StudentAction'
 import { useStudentLaundry } from './studentLaundry'
 
 export function MyLaundryPage() {
-  const { mine } = useApp()
+  const { history, machines } = useApp()
+  const completed = history.filter(request => request.status === 'done')
   const { session, machine, seconds, request } = useStudentLaundry()
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
@@ -26,8 +27,15 @@ export function MyLaundryPage() {
       ) : <p>No active wash or queue request.</p>}
       <div className="student-actions"><StudentAction onLaundry /></div>
       <details className="student-disclosure">
-        <summary>Most recent request</summary>
-        {mine ? <p>{mine.status} · {mine.cycle_minutes} minutes</p> : <p>No requests yet.</p>}
+        <summary>Wash history</summary>
+        {completed.length === 0 ? <p>No completed washes yet.</p> : (
+          <ul className="student-history">
+            {completed.map(wash => <li key={wash.id}>
+              <strong>{machines.find(item => item.id === String(wash.machine_id))?.name ?? 'Washing machine'}</strong>
+              <span>{wash.cycle_minutes} minutes{wash.ends_at ? ` · ${new Date(wash.ends_at).toLocaleString()}` : ''}</span>
+            </li>)}
+          </ul>
+        )}
       </details>
     </>
   )
