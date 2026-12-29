@@ -1,10 +1,43 @@
 # LaundryLoop
 
-LaundryLoop is a web app prototype for a shared hostel laundry room. It gives residents one place to check machine availability, join a queue, and report problems. Facility administrators can review requests and reports and manage machine maintenance.
+LaundryLoop is a web app for shared hostel washing machines. Students can see machine status, join a queue and report problems, without repeatedly walking to the laundry room. Admins can manage machines and view the queue and reports.
+
+**Live app:** https://laundry-loop-tau.vercel.app/
+
+## The problem
+
+Students often check the machines again and again to find a free one. Clothes left uncollected keep machines occupied. WhatsApp messages do not hold a turn, so several students can arrive at the same time, especially on weekends.
+
+## Features
+
+**Students**
+- See machine status
+- Join the queue with up to three free times and a wash duration
+- Scan the machine's QR code to start a wash and to confirm collection
+- View the wash timer, queue position and wash history in My Laundry
+- Get in-app notifications
+- Report a problem with a machine
+
+**Admins**
+- Add, remove, mark broken or free a machine
+- View active queue requests and student reports
+
+## How the queue works
+
+- A student with a shorter free time can go first only if those who joined earlier can still finish in their free time.
+- A student has 10 minutes to start after a machine is assigned, or the turn is missed.
+- A student can have only one active request, and a machine can be assigned to only one student at a time.
+- A scheduled job updates the queue every minute.
+
+## Tech stack
+
+- **Frontend:** React, TypeScript, Vite, React Router, Tailwind CSS, Lucide icons
+- **Backend:** Supabase (authentication, PostgreSQL, database functions, pg_cron)
+- **Hosting:** Vercel (frontend), Supabase (backend and database)
 
 ## Run locally
 
-Requires Git, npm, and Node.js 22.12 or later. Local builds need no environment variables. Using the live app requires internet access and an account on the existing LaundryLoop Supabase project.
+You need Git, npm and Node.js 22.12 or later.
 
 ```sh
 git clone https://github.com/nithyareddy2278-spec/LaundryLoop.git
@@ -13,56 +46,60 @@ npm ci
 npm run dev
 ```
 
-If you received the project as a ZIP, extract it, open a terminal in the folder containing `package.json`, and start at `npm ci`. Open [http://localhost:5173](http://localhost:5173) or the URL printed by Vite. Use the same hostname and port across visits to keep your sign-in session. If macOS offloads project files from an iCloud-synced Desktop, keep the checkout downloaded or use a local folder outside iCloud.
+Open the URL printed by Vite. The app connects to our existing Supabase project, so no environment variables are needed.
 
-## Try the app
-
-Open the homepage and choose **Student Portal** or **Admin Portal**. The student portal also lets you create an account with a personal or college email. Registration defaults the roll number to 1234, and students can edit it. Supabase Auth assigns each account its own ID. The Supabase profile determines which dashboard opens. If email verification is enabled, confirm the account before signing in.
-
-| Portal | What to try |
-| --- | --- |
-| Student | View live machines, submit or cancel a queue request, check laundry status, and report a machine issue. |
-| Admin | Review live machine and queue status, mark machines broken or fixed, and view reports permitted by the database. |
-
-Start and confirm collection through the assigned machine’s live page, such as `/machine/1`. For a two-device demo, use two test student accounts on the same deployment and check the queue from each device. Provide judges with a working test account before judging, especially if email confirmation is enabled.
-
-## Data and demo scope
-
-The live homepage and both dashboards use the same Supabase project. The scheduler and machine actions use that project’s existing RPCs. The app does not use browser-local demo data as a live queue or inventory. The browser may retain the Supabase sign-in session.
-
-The LaundryLoop registration and reset forms require at least eight characters and matching confirmation. Supabase’s existing six-character minimum remains unchanged, so valid older passwords still work at login. Persistent notification history, a student roster, facility settings, and capacity or report-status editing require verified database support. Machine suggestions require capacity data and show unknown queue estimates when per-machine counts are unavailable.
-
-## Production build
-
-### Machine management database update
-
-Apply [the machine management migration](docs/migrations/001_machine_management.sql)
-in the LaundryLoop Supabase SQL Editor before using the add and remove controls.
-Removal retires the machine and preserves its historical records. Active
-reservations, washes and collections must finish first.
+To build for production:
 
 ```sh
 npm run build
 npm run preview
 ```
 
-The build runs TypeScript checks for the app and Vite configuration, then writes the production bundle to `dist/`. Open the URL printed by the preview command. For static hosting, configure a fallback to `index.html` so direct links such as `/availability` work with React Router.
+## Database setup
 
-## Install on a phone
+This is only needed if you use your own Supabase project.
 
-Open the production site over HTTPS. Use the browser’s install or **Add to Home Screen** option. The installed app opens in its own window. To check installation locally, use the production preview URL on localhost. The service worker caches only eligible, versioned JavaScript and CSS assets. Page navigation, machine data, and API requests still require a connection.
+1. Run `docs/schema.sql` in the Supabase SQL Editor.
+2. Run `docs/migrations/001_machine_management.sql`.
+3. Replace the project URL and publishable key in `src/services/supabase.ts`.
+4. To make an account an admin, set `is_admin` to `true` in its row in the `profiles` table.
 
-The left-side student navigation lists **Home**, **My Laundry**, **Notifications**, **Report Issue**, and **Profile**. The notification bell shows current queue or wash updates. Tap any machine on Home for details and issue reporting.
+Known gap: the student Join Queue page calls a `join_queue_slots` function that is not yet included in these SQL files.
 
-## Technology and project structure
+## Demo logins
 
-LaundryLoop uses React, TypeScript, Vite, React Router, Tailwind CSS, and Lucide icons.
+These accounts are for demo and judging only.
 
-| Path | Contents |
-| --- | --- |
-| `src/App.tsx` | Routing and role-specific layouts |
-| `src/pages/` | Public, authentication, student, and administrator views |
-| `src/components/` | Shared layouts, machine cards, and status labels |
-| `src/context/AppContext.tsx` | Shared dashboard session, live data, and laundry actions |
-| `src/services/` | Shared Supabase client and dashboard data mapping |
-| `src/types/` and `src/styles/` | Data models and shared styling |
+| Portal | Email | Password |
+| --- | --- | --- |
+| Student A | studenta@gmail.com | `Laundry@123` |
+| Student B | studentb@gmail.com | `Laundry@123` |
+| Student C | studentc@gmail.com | `Laundry@123` |
+| Student D | studentd@gmail.com | `Laundry@123` |
+| Student E | studente@gmail.com | `Laundry@123` |
+| Admin | laundryloop.hackathon.admin@example.com (filled in by default) | `OliveSpin@2684` |
+
+## Try the app
+
+1. Open the live app and choose **Student Portal**.
+2. Log in with a demo account, or create one using sample details.
+3. Join the queue with a free time that is long enough for your wash.
+4. When a machine is assigned, scan its QR code and start the wash.
+5. After the wash ends, scan the code again to confirm collection.
+
+A machine's page can also be opened directly, for example `/machine/1`.
+
+## Limitations
+
+- Notifications appear inside the app only. There are no push notifications.
+- The app relies on students entering the correct wash time and confirming collection.
+- A connection is needed for live machine data.
+
+## AI tools used
+
+- Codex was used for UI/UX changes and helped with the backend.
+- Claude was used to help draft the documentation and this README.
+
+## Credits
+
+Built with the open-source libraries listed under Tech stack and in `package.json`.
