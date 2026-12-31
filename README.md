@@ -24,10 +24,18 @@ Students often check the machines again and again to find a free one. Clothes le
 
 ## How the queue works
 
-- A student with a shorter free time can go first only if those who joined earlier can still finish in their free time.
-- A student has 10 minutes to start after a machine is assigned, or the turn is missed.
-- A student can have only one active request, and a machine can be assigned to only one student at a time.
-- A scheduled job updates the queue every minute.
+The queue logic is in the `tick()` function in `docs/migrations/002_free_time_slots.sql`. It runs every minute and whenever someone joins, leaves, starts or collects.
+
+1. It marks a turn as missed if the wash was not started within 10 minutes, and expires requests where none of the free times can fit the wash any more.
+2. For each free machine, it looks at waiting students who are free now.
+3. It checks them in order of whose last free time ends soonest, then who joined first.
+4. A student is picked only if everyone who joined before them can still wash in one of their free times. To check this, it works out when each working machine will next be free.
+
+Example: Student C joins with 4:25-5:20, then Student B joins with 4:25-5:15, both for 30 minutes. At 4:25, B is picked first because B's time ends sooner, and C can still finish in time. If another machine is free, C gets it at once.
+
+A student can offer up to three free times, and any of them can be used.
+
+A student can have only one active request, and a machine can be assigned to only one student at a time.
 
 ## Tech stack
 
@@ -60,24 +68,13 @@ npm run preview
 This is only needed if you use your own Supabase project.
 
 1. Run `docs/schema.sql` in the Supabase SQL Editor.
-2. Run `docs/migrations/001_machine_management.sql`.
+2. Run the files in `docs/migrations` in order: `001`, `002`, `003`.
 3. Replace the project URL and publishable key in `src/services/supabase.ts`.
 4. To make an account an admin, set `is_admin` to `true` in its row in the `profiles` table.
 
-Known gap: the student Join Queue page calls a `join_queue_slots` function that is not yet included in these SQL files.
-
 ## Demo logins
 
-These accounts are for demo and judging only.
-
-| Portal | Email | Password |
-| --- | --- | --- |
-| Student A | studenta@gmail.com | `Laundry@123` |
-| Student B | studentb@gmail.com | `Laundry@123` |
-| Student C | studentc@gmail.com | `Laundry@123` |
-| Student D | studentd@gmail.com | `Laundry@123` |
-| Student E | studente@gmail.com | `Laundry@123` |
-| Admin | laundryloop.hackathon.admin@example.com (filled in by default) | `OliveSpin@2684` |
+Student and administrator demo accounts are available for judging. Ask the team for the credentials privately.
 
 ## Try the app
 
@@ -98,8 +95,7 @@ A machine's page can also be opened directly, for example `/machine/1`.
 ## AI tools used
 
 - Codex was used for UI/UX changes and helped with the backend.
-- Claude was used to help draft the documentation and this README.
-- Claude was used to voiceover the demo video.
+- Claude was used to help draft the documentation and this README, to write the start wash fix in migration `003`, and to voice over the demo video.
 
 ## Credits
 
