@@ -74,7 +74,16 @@ This is only needed if you use your own Supabase project.
 
 ## Demo logins
 
-Student and administrator demo accounts are available for judging. Ask the team for the credentials privately.
+These accounts are for demo and judging only.
+
+| Portal | Email | Password |
+| --- | --- | --- |
+| Student A | studenta@gmail.com | `Laundry@123` |
+| Student B | studentb@gmail.com | `Laundry@123` |
+| Student C | studentc@gmail.com | `Laundry@123` |
+| Student D | studentd@gmail.com | `Laundry@123` |
+| Student E | studente@gmail.com | `Laundry@123` |
+| Admin | laundryloop.hackathon.admin@example.com (filled in by default) | `OliveSpin@2684` |
 
 ## Try the app
 
