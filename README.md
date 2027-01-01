@@ -104,7 +104,7 @@ A machine's page can also be opened directly, for example `/machine/1`.
 ## AI tools used
 
 - Codex was used for UI/UX changes and helped with the backend.
-- Claude was used to help draft the documentation and this README, to write the start wash fix in migration `003`, and to voice over the demo video.
+- Claude was used to help draft the documentation and this README. 
 
 ## Credits
 
